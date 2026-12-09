@@ -254,7 +254,7 @@ private struct NextCard: View {
             .padding(.vertical, 16)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .pane(cornerRadius: 22, dashed: step.kind.isWarmUp ? color : nil)
-            .opacity(step.phase(at: e) == .done ? 0.55 : 1)
+            .fadedWhenDone(step, at: e)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -272,7 +272,7 @@ private struct NextRow: View {
                 Spacer(minLength: 0)
             }
             .foregroundStyle(.secondary)
-            .opacity(step.phase(at: session.elapsed) == .done ? 0.55 : 1)
+            .fadedWhenDone(step, at: session.elapsed)
             .padding(.horizontal, 20)
             .padding(.vertical, 6)
             .contentShape(.rect)
@@ -282,6 +282,11 @@ private struct NextRow: View {
 }
 
 private extension View {
+    /// Fainter once `step` is done, so what's past reads as past.
+    func fadedWhenDone(_ step: Step, at seconds: TimeInterval) -> some View {
+        opacity(step.phase(at: seconds) == .done ? 0.55 : 1)
+    }
+
     /// A scroll view that rests on what comes next: there from the start at `edge`, kept there as
     /// its content changes, and scrolled back to `target` whenever the clock is moved by hand.
     func resting(at edge: UnitPoint, on target: AnyHashable?, anchor: UnitPoint, proxy: ScrollViewProxy,
