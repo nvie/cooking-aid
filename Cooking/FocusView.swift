@@ -179,12 +179,7 @@ private struct NextSteps: View {
                 }
             }
             .scrollIndicators(.hidden)
-            .defaultScrollAnchor(.bottom, for: .initialOffset)
-            .defaultScrollAnchor(.bottom, for: .sizeChanges)
-            // Whenever the clock is moved by hand, back to only what comes next.
-            .onChange(of: session.lastMove) {
-                withAnimation(.snappy) { proxy.scrollTo(Self.next, anchor: .top) }
-            }
+            .resting(at: .bottom, on: Self.next, anchor: .top, proxy: proxy, after: session.lastMove)
         }
     }
 
@@ -208,13 +203,7 @@ private struct NextSteps: View {
                     .fixedSize(horizontal: false, vertical: true)
                 }
                 .scrollIndicators(.hidden)
-                .defaultScrollAnchor(.trailing, for: .initialOffset)
-                .defaultScrollAnchor(.trailing, for: .sizeChanges)
-                // Whenever the clock is moved by hand, back to only what comes next.
-                .onChange(of: session.lastMove) {
-                    guard let first = upcoming.first else { return }
-                    withAnimation(.snappy) { proxy.scrollTo(first, anchor: .leading) }
-                }
+                .resting(at: .trailing, on: upcoming.first, anchor: .leading, proxy: proxy, after: session.lastMove)
             }
         }
     }
@@ -289,6 +278,20 @@ private struct NextRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+    }
+}
+
+private extension View {
+    /// A scroll view that rests on what comes next: there from the start at `edge`, kept there as
+    /// its content changes, and scrolled back to `target` whenever the clock is moved by hand.
+    func resting(at edge: UnitPoint, on target: AnyHashable?, anchor: UnitPoint, proxy: ScrollViewProxy,
+                 after move: ClockMove?) -> some View {
+        defaultScrollAnchor(edge, for: .initialOffset)
+            .defaultScrollAnchor(edge, for: .sizeChanges)
+            .onChange(of: move) {
+                guard let target else { return }
+                withAnimation(.snappy) { proxy.scrollTo(target, anchor: anchor) }
+            }
     }
 }
 
