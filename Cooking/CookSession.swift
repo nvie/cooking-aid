@@ -23,7 +23,8 @@ final class CookSession {
     }
 
     var total: TimeInterval { recipe.totalSeconds }
-    var elapsed: TimeInterval { playback.elapsed(at: now, total: total) }
+    /// In whole seconds, so every time on screen changes at the same instant.
+    var elapsed: TimeInterval { playback.elapsed(at: now, total: total).rounded(.down) }
     var isRunning: Bool { playback.isRunning }
 
     func start() {
