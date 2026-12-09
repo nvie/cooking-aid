@@ -9,19 +9,24 @@ import SwiftUI
 struct LaneChart: View {
     let session: CookSession
     let compact: Bool
+    /// The line explaining how to use it. Left out where height or width is scarce.
+    let showsHint: Bool
+    /// How tall a lane is: more room in portrait makes the timeline bigger.
+    let laneHeight: CGFloat
 
     @State private var zoomedIn: Bool
     @State private var position = ScrollPosition(edge: .leading)
     @State private var viewport: CGFloat = 0
     @State private var userScrolledUntil = Date.distantPast
 
-    private static let laneHeight: CGFloat = 44
     private static let laneSpacing: CGFloat = 8
     private static let inset: CGFloat = 16
 
-    init(session: CookSession, compact: Bool) {
+    init(session: CookSession, compact: Bool, showsHint: Bool, laneHeight: CGFloat = 44) {
         self.session = session
         self.compact = compact
+        self.showsHint = showsHint
+        self.laneHeight = laneHeight
         _zoomedIn = State(initialValue: UserDefaults.standard.string(forKey: Self.zoomKey(session.recipe.id)) != "out")
     }
 
@@ -53,14 +58,14 @@ struct LaneChart: View {
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { viewport = $0 }
             }
             HStack(alignment: .top, spacing: 12) {
-                if !compact {
+                if showsHint {
                     Text("Tik op de tijdlijn of op een stap om te springen. Veeg om vooruit te kijken; de tijdlijn volgt de rode lijn weer na een paar seconden. Gestippeld = opwarmen.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
                 Button {
-                    zoomedIn.toggle()
+                    withAnimation(.smooth) { zoomedIn.toggle() }
                     UserDefaults.standard.set(zoomedIn ? "in" : "out", forKey: Self.zoomKey(recipe.id))
                     userScrolledUntil = .distantPast
                 } label: {
@@ -82,9 +87,9 @@ struct LaneChart: View {
                     Image(systemName: lane.icon.systemImage).frame(width: 22)
                     if !compact { Text(lane.name).lineLimit(1) }
                 }
-                .font(.footnote.weight(.medium))
+                .font(laneHeight >= 56 ? .subheadline.weight(.medium) : .footnote.weight(.medium))
                 .foregroundStyle(.secondary)
-                .frame(height: Self.laneHeight)
+                .frame(height: laneHeight)
             }
         }
         .padding(.top, 14)
@@ -93,7 +98,7 @@ struct LaneChart: View {
 
     private var tracks: some View {
         let ppm = pointsPerMinute, minute = session.elapsed / 60, colors = recipe.colors
-        let lanesHeight = CGFloat(recipe.lanes.count) * (Self.laneHeight + Self.laneSpacing) - Self.laneSpacing
+        let lanesHeight = CGFloat(recipe.lanes.count) * (laneHeight + Self.laneSpacing) - Self.laneSpacing
         return VStack(spacing: Self.laneSpacing) {
             ForEach(recipe.lanes) { lane in
                 ZStack(alignment: .leading) {
@@ -101,12 +106,12 @@ struct LaneChart: View {
                         .fill(Color(.secondarySystemGroupedBackground))
                         .strokeBorder(Color(.separator).opacity(0.5))
                     ForEach(Array(recipe.steps.enumerated().filter { $0.element.lane == lane.id }), id: \.offset) { _, step in
-                        Bar(step: step, colors: colors, isDone: minute >= step.end, isNow: step.start <= minute && minute < step.end)
-                            .frame(width: step.duration * ppm, height: Self.laneHeight - 8)
+                        Bar(step: step, colors: colors, large: laneHeight >= 56, isDone: minute >= step.end, isNow: step.start <= minute && minute < step.end)
+                            .frame(width: step.duration * ppm, height: laneHeight - 8)
                             .offset(x: step.start * ppm)
                     }
                 }
-                .frame(width: contentWidth, height: Self.laneHeight)
+                .frame(width: contentWidth, height: laneHeight)
             }
         }
         .overlay(alignment: .topLeading) {
@@ -146,13 +151,14 @@ struct LaneChart: View {
 private struct Bar: View {
     let step: Step
     let colors: Palette
+    let large: Bool
     let isDone: Bool
     let isNow: Bool
 
     var body: some View {
         let tone = step.kind.tone, shape = RoundedRectangle(cornerRadius: 7)
         Text(step.label)
-            .font(.caption.weight(.semibold))
+            .font(large ? .subheadline.weight(.semibold) : .caption.weight(.semibold))
             .lineLimit(1)
             .padding(.horizontal, 3)
             .foregroundStyle(colors.color(tone))

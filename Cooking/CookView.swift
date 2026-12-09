@@ -7,15 +7,20 @@ struct CookView: View {
     @State private var session: CookSession
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.scenePhase) private var scenePhase
-    @State private var viewHeight: CGFloat = 0
+    @State private var viewSize = CGSize.zero
     @State private var topHeight: CGFloat = 0
+    @State private var laneHeight: CGFloat = 44
+    @State private var stepsPosition = ScrollPosition(idType: Int.self)
+    @State private var ingredientsPosition = ScrollPosition()
     @State private var compactTab = CompactTab.steps
 
     private enum CompactTab { case steps, ingredients }
 
-    /// Ingredients and steps get the rest of the screen, but never less than this: on a screen
-    /// too short for it, the whole page scrolls.
-    private static let minimumListHeight: CGFloat = 280
+    /// On an iPad, ingredients and steps fill the rest of the screen and the timeline's lanes give
+    /// way to keep them at least this tall. The page itself never scrolls there.
+    private static let minimumListHeight: CGFloat = 240
+    /// On an iPhone the page scrolls, and the lists get a fixed height.
+    private static let compactListHeight: CGFloat = 460
 
     init(recipe: Recipe) {
         _session = State(initialValue: CookSession(recipe: recipe))
@@ -25,38 +30,34 @@ struct CookView: View {
     private var colors: Palette { recipe.colors }
     private var wide: Bool { sizeClass == .regular }
     private var margin: CGFloat { wide ? 24 : 14 }
-    private var listHeight: CGFloat { max(Self.minimumListHeight, viewHeight - topHeight - 14 - margin) }
+    /// An iPad on its side: height is scarce, so now and next move down next to the lists.
+    private var landscape: Bool { wide && viewSize.width > viewSize.height }
+
+    /// The lanes take whatever height the lists don't need: 36 to 72 pt each. The top minus its
+    /// lanes doesn't depend on the lane height, so this settles in one pass.
+    private func fitLanes() {
+        guard wide, topHeight > 0 else {
+            laneHeight = 44
+            return
+        }
+        let lanes = CGFloat(recipe.lanes.count)
+        let rest = topHeight - lanes * laneHeight
+        let room = viewSize.height - 14 - margin - Self.minimumListHeight - rest
+        laneHeight = min(72, max(36, (room / lanes).rounded(.down)))
+    }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 14) {
-                VStack(spacing: 0) {
-                    header
-                    VStack(spacing: 14) {
-                        LaneChart(session: session, compact: !wide)
-                        pair(nowCard, nextCard, ratio: 1.4)
-                    }
-                    .padding(.horizontal, margin)
-                    .padding(.top, 18)
-                    .frame(maxWidth: 1100)
-                }
-                .onGeometryChange(for: CGFloat.self, of: \.size.height) { topHeight = $0 }
-                lists
-                    .frame(height: listHeight)
-                    .padding(.horizontal, margin)
-                    .padding(.bottom, margin)
-                    .frame(maxWidth: 1100)
+        Group {
+            if wide {
+                page
+            } else {
+                ScrollView { page }
             }
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .onGeometryChange(for: CGFloat.self, of: \.size.height) { viewHeight = $0 }
-        .background {
-            // The band runs up behind the status and navigation bars.
-            VStack(spacing: 0) {
-                Color(colors.band).frame(height: 300)
-                Color(.systemGroupedBackground)
-            }
-            .ignoresSafeArea()
+        .background(Color(.systemGroupedBackground))
+        .onGeometryChange(for: CGSize.self, of: \.size) { size in
+            viewSize = size
+            fitLanes()
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbarColorScheme(.dark, for: .navigationBar)
@@ -67,11 +68,35 @@ struct CookView: View {
         }
     }
 
+    private var page: some View {
+        VStack(spacing: 14) {
+            VStack(spacing: 0) {
+                header
+                VStack(spacing: 14) {
+                    LaneChart(session: session, compact: !wide, showsHint: wide && !landscape, laneHeight: laneHeight)
+                    if !landscape { pair(nowCard, nextCard, ratio: 1.4) }
+                }
+                .padding(.horizontal, margin)
+                .padding(.top, 18)
+                .frame(maxWidth: 1100)
+            }
+            .onGeometryChange(for: CGFloat.self, of: \.size.height) { height in
+                topHeight = height
+                fitLanes()
+            }
+            lists
+                .frame(maxHeight: wide ? .infinity : Self.compactListHeight)
+                .padding(.horizontal, margin)
+                .padding(.bottom, margin)
+                .frame(maxWidth: 1100)
+        }
+    }
+
     // MARK: Header
 
     /// Title and clock side by side on an iPad; on an iPhone the clock gets its own line.
     private var header: some View {
-        VStack(alignment: .leading, spacing: wide ? 16 : 12) {
+        VStack(alignment: .leading, spacing: wide && !landscape ? 16 : 12) {
             if wide {
                 HStack(alignment: .bottom, spacing: 16) {
                     titles
@@ -95,16 +120,17 @@ struct CookView: View {
         }
         .foregroundStyle(.white)
         .padding(.horizontal, wide ? 24 : 14)
-        .padding(.vertical, 20)
+        .padding(.vertical, landscape ? 14 : 20)
         .frame(maxWidth: 1100)
         .frame(maxWidth: .infinity)
-        .background(Color(colors.band))
+        // The band runs up behind the status and navigation bars.
+        .background(Color(colors.band).ignoresSafeArea(edges: .top))
     }
 
     private var titles: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(recipe.title)
-                .font(.system(size: wide ? 34 : 24, weight: .bold, design: .rounded))
+                .font(.system(size: landscape ? 28 : wide ? 34 : 24, weight: .bold, design: .rounded))
             if !recipe.subtitle.isEmpty {
                 Text(recipe.subtitle).font(.subheadline).foregroundStyle(.white.opacity(0.7))
             }
@@ -114,9 +140,9 @@ struct CookView: View {
     private var bigClock: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(clock(session.elapsed))
-                .font(.system(size: wide ? 84 : 52, weight: .semibold, design: .rounded).monospacedDigit())
+                .font(.system(size: landscape ? 64 : wide ? 84 : 52, weight: .semibold, design: .rounded).monospacedDigit())
             Text("/ \(clock(session.total))")
-                .font(.system(size: wide ? 26 : 18, weight: .medium, design: .rounded).monospacedDigit())
+                .font(.system(size: landscape ? 22 : wide ? 26 : 18, weight: .medium, design: .rounded).monospacedDigit())
                 .foregroundStyle(.white.opacity(0.7))
         }
         .lineLimit(1)
@@ -209,10 +235,23 @@ struct CookView: View {
 
     // MARK: Ingredients and steps
 
-    /// Side by side on an iPad, one at a time on an iPhone. Each scrolls on its own.
+    /// Side by side on an iPad, one at a time on an iPhone. Each list scrolls on its own. An iPad on
+    /// its side gets now and next as a column next to them.
     @ViewBuilder
     private var lists: some View {
-        if wide {
+        if landscape {
+            HStack(alignment: .top, spacing: 14) {
+                ScrollView {
+                    VStack(spacing: 14) { nowCard; nextCard }
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .clipShape(.rect(cornerRadius: 16))
+                    .containerRelativeFrame(.horizontal) { w, _ in (w - 2 * margin - 28) * 0.36 }
+                ingredientsCard
+                    .containerRelativeFrame(.horizontal) { w, _ in (w - 2 * margin - 28) * 0.26 }
+                stepsCard
+            }
+        } else if wide {
             HStack(alignment: .top, spacing: 14) {
                 ingredientsCard.containerRelativeFrame(.horizontal) { w, _ in (w - 2 * margin - 14) / 2.6 }
                 stepsCard
@@ -233,7 +272,7 @@ struct CookView: View {
     }
 
     private var ingredientsCard: some View {
-        Card(title: "Ingrediënten", scrolls: true) {
+        Card(title: "Ingrediënten", scrollPosition: $ingredientsPosition) {
             ForEach(Array(recipe.ingredients.enumerated()), id: \.offset) { i, ingredient in
                 if i > 0 { Divider() }
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -258,37 +297,35 @@ struct CookView: View {
 
     private var stepsCard: some View {
         let minute = session.elapsed / 60
-        return ScrollViewReader { proxy in
-            Card(title: "Stappen", scrolls: true) {
-                ForEach(Array(recipe.steps.enumerated()), id: \.offset) { i, step in
-                    if i > 0 { Divider() }
-                    let isNow = step.start <= minute && minute < step.end
-                    Button { session.seek(to: step.start * 60) } label: {
-                        HStack(alignment: .firstTextBaseline, spacing: 12) {
-                            Text("\(clock(step.start * 60))–\(clock(step.end * 60))")
-                                .font(.subheadline.monospacedDigit())
-                                .foregroundStyle(.secondary)
-                                .frame(width: 96, alignment: .leading)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(step.title).fontWeight(.semibold)
-                                if !step.detail.isEmpty { Text(step.detail).foregroundStyle(.secondary) }
-                            }
-                            Spacer(minLength: 0)
+        return Card(title: "Stappen", scrollPosition: $stepsPosition) {
+            ForEach(Array(recipe.steps.enumerated()), id: \.offset) { i, step in
+                if i > 0 { Divider() }
+                let isNow = step.start <= minute && minute < step.end
+                Button { session.seek(to: step.start * 60) } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text("\(clock(step.start * 60))–\(clock(step.end * 60))")
+                            .font(.subheadline.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .frame(width: 96, alignment: .leading)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(step.title).fontWeight(.semibold)
+                            if !step.detail.isEmpty { Text(step.detail).foregroundStyle(.secondary) }
                         }
-                        .padding(.vertical, 8)
-                        .padding(.horizontal, 8)
-                        .background(isNow ? colors.tint(step.kind.tone) : .clear, in: .rect(cornerRadius: 8))
-                        .contentShape(.rect)
+                        Spacer(minLength: 0)
                     }
-                    .buttonStyle(.plain)
-                    .opacity(minute >= step.end ? 0.45 : 1)
-                    .id(i)
+                    .padding(.vertical, 8)
+                    .padding(.horizontal, 8)
+                    .background(isNow ? colors.tint(step.kind.tone) : .clear, in: .rect(cornerRadius: 8))
+                    .contentShape(.rect)
                 }
+                .buttonStyle(.plain)
+                .opacity(minute >= step.end ? 0.45 : 1)
+                .id(i)
             }
-            .onAppear { if let i = currentStep { proxy.scrollTo(i, anchor: .top) } }
-            .onChange(of: currentStep) { _, i in
-                if let i { withAnimation { proxy.scrollTo(i, anchor: .top) } }
-            }
+        }
+        .onAppear { if let i = currentStep { stepsPosition.scrollTo(id: i, anchor: .top) } }
+        .onChange(of: currentStep) { _, i in
+            if let i { withAnimation { stepsPosition.scrollTo(id: i, anchor: .top) } }
         }
     }
 
@@ -324,18 +361,19 @@ private struct BandButton: ButtonStyle {
 
 private struct Card<Content: View>: View {
     let title: String
-    /// Fill the height it's given, scrolling the content under a fixed title.
-    var scrolls = false
+    /// With one, the card fills the height it's given and scrolls its content under a fixed title.
+    var scrollPosition: Binding<ScrollPosition>?
     @ViewBuilder let content: Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-            if scrolls {
+            if let scrollPosition {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 8) { content }
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .scrollPosition(scrollPosition)
                 .frame(maxHeight: .infinity)
             } else {
                 content
