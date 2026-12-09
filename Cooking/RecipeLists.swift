@@ -41,17 +41,14 @@ struct StepsList: View {
 
     private var recipe: Recipe { session.recipe }
 
-    /// In order of start, those starting together in lane order.
-    private var ordered: [Step] { recipe.upcomingSteps(after: -1) }
-
     var body: some View {
-        let minute = session.elapsed / 60
-        let current = ordered.firstIndex { $0.start <= minute && minute < $0.end }
+        let e = session.elapsed, ordered = recipe.orderedSteps
+        let current = ordered.firstIndex { $0.phase(at: e) == .now }
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 6) {
                     ForEach(Array(ordered.enumerated()), id: \.offset) { i, step in
-                        row(step, minute: minute).id(i)
+                        row(step, phase: step.phase(at: e)).id(i)
                     }
                 }
                 .padding(.horizontal, 16)
@@ -64,12 +61,11 @@ struct StepsList: View {
         }
     }
 
-    private func row(_ step: Step, minute: Double) -> some View {
+    private func row(_ step: Step, phase: StepPhase) -> some View {
         let color = recipe.colors.color(step.kind.tone)
-        let isNow = step.start <= minute && minute < step.end, isDone = minute >= step.end
-        return Button { session.seek(to: step.start * 60) } label: {
+        return Button { session.seek(to: step.startSeconds) } label: {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(clock(step.start * 60))
+                Text(clock(step.startSeconds))
                     .font(.subheadline.weight(.bold).monospacedDigit())
                     .foregroundStyle(color)
                     .frame(width: 44, alignment: .leading)
@@ -83,13 +79,13 @@ struct StepsList: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 11)
-            .background(isNow ? recipe.colors.tint(step.kind.tone) : .clear, in: .rect(cornerRadius: 14))
+            .background(phase == .now ? recipe.colors.tint(step.kind.tone) : .clear, in: .rect(cornerRadius: 14))
             .overlay {
-                if step.kind.isWarmUp && !isDone {
+                if step.kind.isWarmUp && phase != .done {
                     RoundedRectangle(cornerRadius: 14).strokeBorder(color.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
                 }
             }
-            .opacity(isDone ? 0.45 : 1)
+            .opacity(phase == .done ? 0.45 : 1)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)

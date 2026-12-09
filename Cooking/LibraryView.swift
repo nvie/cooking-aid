@@ -48,6 +48,7 @@ struct LibraryView: View {
                     case .unreadable(let error):
                         UnreadableRecipeScreen(entry: entry, error: error)
                     case .needsNewerApp:
+                        // Its row has no link, but a recipe already open can be replaced by sync.
                         ContentUnavailableView("Vraagt om een nieuwere versie van de app", systemImage: "questionmark")
                     }
                 } else {

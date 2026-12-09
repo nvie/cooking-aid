@@ -16,6 +16,88 @@ enum CookLayout {
     case phone
 
     var isPhone: Bool { self == .phone }
+
+    /// Every size on the cook screen that differs between layouts.
+    var metrics: CookMetrics {
+        switch self {
+        case .landscape: .landscape
+        case .portrait: .portrait
+        case .phone: .phone
+        }
+    }
+}
+
+/// The sizes of the cook screen in one layout, so the views hold no per-device numbers.
+struct CookMetrics {
+    // The page.
+    var gap: CGFloat
+    var page: EdgeInsets
+    var title: Font
+    var clock: CGFloat
+    var clockTotal: CGFloat
+    var cornerRadius: CGFloat
+    // The footer.
+    var playButton: CGFloat
+    var footer: EdgeInsets
+    var timelineRow: CGFloat
+    // Focus.
+    var paneGap: CGFloat
+    var stepPadding: EdgeInsets
+    var stepSpacing: CGFloat
+    var stepLabel: Font
+    var stepTitle: CGFloat
+    var stepTitleTracking: CGFloat
+    var stepDetail: Font
+    var countdown: CGFloat
+    var countdownTracking: CGFloat
+    var progressBar: CGFloat
+    var finished: CGFloat
+    // Stations.
+    var stationGap: CGFloat
+    var stationPadding: CGFloat
+    var stationSpacing: CGFloat
+    var stationCornerRadius: CGFloat
+    var ring: CGFloat
+    var stationTitle: CGFloat
+    var stationDetail: Font
+    var stationDetailLines: Int
+    var startsIn: CGFloat
+    var stationNext: Font
+    var stationDone: CGFloat
+    var laterCount: Int
+    var later: Font
+
+    static let landscape = CookMetrics(
+        gap: 24, page: EdgeInsets(top: 12, leading: 28, bottom: 20, trailing: 28), title: .title3.weight(.bold),
+        clock: 40, clockTotal: 17, cornerRadius: 28,
+        playButton: 76, footer: EdgeInsets(top: 22, leading: 28, bottom: 22, trailing: 28), timelineRow: 26,
+        paneGap: 20, stepPadding: EdgeInsets(top: 28, leading: 32, bottom: 20, trailing: 32), stepSpacing: 24,
+        stepLabel: .subheadline.weight(.bold), stepTitle: 52, stepTitleTracking: -1.5, stepDetail: .title3,
+        countdown: 100, countdownTracking: -4, progressBar: 10, finished: 64,
+        stationGap: 16, stationPadding: 22, stationSpacing: 16, stationCornerRadius: 26, ring: 180, stationTitle: 24,
+        stationDetail: .callout, stationDetailLines: 4, startsIn: 46, stationNext: .title3.weight(.bold), stationDone: 52,
+        laterCount: 3, later: .subheadline
+    )
+
+    static let portrait: CookMetrics = {
+        var metrics = CookMetrics.landscape
+        metrics.stepTitle = 46
+        metrics.countdown = 88
+        metrics.ring = 150
+        return metrics
+    }()
+
+    static let phone = CookMetrics(
+        gap: 14, page: EdgeInsets(top: 4, leading: 14, bottom: 6, trailing: 14), title: .headline,
+        clock: 30, clockTotal: 14, cornerRadius: 22,
+        playButton: 56, footer: EdgeInsets(top: 14, leading: 14, bottom: 14, trailing: 14), timelineRow: 20,
+        paneGap: 14, stepPadding: EdgeInsets(top: 16, leading: 18, bottom: 16, trailing: 18), stepSpacing: 12,
+        stepLabel: .caption.weight(.bold), stepTitle: 26, stepTitleTracking: -0.5, stepDetail: .body,
+        countdown: 44, countdownTracking: -1, progressBar: 6, finished: 34,
+        stationGap: 12, stationPadding: 14, stationSpacing: 10, stationCornerRadius: 20, ring: 104, stationTitle: 17,
+        stationDetail: .footnote, stationDetailLines: 2, startsIn: 30, stationNext: .subheadline.weight(.bold), stationDone: 36,
+        laterCount: 2, later: .caption
+    )
 }
 
 /// The kooktimer: the recipe's clock and the lists behind two buttons at the top, what's going on
@@ -38,13 +120,14 @@ struct CookView: View {
     }
 
     private var recipe: Recipe { session.recipe }
+    private var metrics: CookMetrics { layout.metrics }
 
     private var layout: CookLayout {
         if sizeClass == .compact { .phone } else if size.width > size.height { .landscape } else { .portrait }
     }
 
     var body: some View {
-        VStack(spacing: layout.isPhone ? 14 : 24) {
+        VStack(spacing: metrics.gap) {
             header
             Group {
                 switch mode {
@@ -56,9 +139,7 @@ struct CookView: View {
             .onGeometryChange(for: CGFloat.self, of: \.size.height) { mainHeight = $0 }
             footer
         }
-        .padding(.horizontal, layout.isPhone ? 14 : 28)
-        .padding(.top, layout.isPhone ? 4 : 12)
-        .padding(.bottom, layout.isPhone ? 6 : 20)
+        .padding(metrics.page)
         .background(Color(.systemGroupedBackground))
         .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
         // The header has its own back button.
@@ -115,7 +196,7 @@ struct CookView: View {
     private var titles: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(recipe.title)
-                .font(layout.isPhone ? .headline : .title3.weight(.bold))
+                .font(metrics.title)
             Text(subtitle)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -125,21 +206,15 @@ struct CookView: View {
 
     /// Before starting, what to get out; then when it'll be ready, and in Stations, what's next.
     private var subtitle: String {
-        let e = session.elapsed, total = session.total
-        if e >= total { return "Eet smakelijk" }
+        let e = session.elapsed
+        if e >= session.total { return "Eet smakelijk" }
         if e == 0 && !session.isRunning { return recipe.setup.isEmpty ? recipe.subtitle : recipe.setup }
-        var parts: [String] = []
-        if mode == .stations, let next = recipe.upcomingSteps(after: e).first {
-            parts.append("volgende: \(next.title.lowercased()) (\(recipe.laneName(of: next).lowercased())), over \(clock(next.start * 60 - e))")
-        }
-        if session.isRunning {
-            let done = session.now.addingTimeInterval(total - e)
-            parts.append("klaar om \(done.formatted(date: .omitted, time: .shortened))")
-        } else {
-            parts.append("gepauzeerd")
-        }
-        let text = parts.joined(separator: " · ")
-        return text.prefix(1).uppercased() + text.dropFirst()
+        let state = session.isRunning
+            ? "Klaar om \(session.now.addingTimeInterval(session.total - e).formatted(date: .omitted, time: .shortened))"
+            : "Gepauzeerd"
+        guard mode == .stations, let next = recipe.upcomingSteps(after: e).first else { return state }
+        let lane = recipe.laneName(of: next).lowercased()
+        return "Volgende: \(next.title.lowercased()) (\(lane)), over \(clock(next.startsIn(at: e))) · \(state)"
     }
 
     /// As wide as the longest time it shows, so nothing next to it moves as the clock runs.
@@ -149,9 +224,9 @@ struct CookView: View {
                 Text(clock(session.total)).hidden()
                 Text(clock(session.elapsed))
             }
-            .font(.system(size: layout.isPhone ? 30 : 40, weight: .bold).monospacedDigit())
+            .font(.system(size: metrics.clock, weight: .bold).monospacedDigit())
             Text("/ \(clock(session.total))")
-                .font(.system(size: layout.isPhone ? 14 : 17, weight: .medium).monospacedDigit())
+                .font(.system(size: metrics.clockTotal, weight: .medium).monospacedDigit())
                 .foregroundStyle(.secondary)
         }
         .fixedSize()
@@ -216,13 +291,12 @@ struct CookView: View {
     // MARK: Footer
 
     private var footer: some View {
-        HStack(spacing: layout.isPhone ? 14 : 24) {
-            PlayButton(session: session, size: layout.isPhone ? 56 : 76)
-            ScrubTimeline(session: session, compact: layout.isPhone)
+        HStack(spacing: metrics.gap) {
+            PlayButton(session: session, size: metrics.playButton)
+            ScrubTimeline(session: session, layout: layout)
         }
-        .padding(.horizontal, layout.isPhone ? 14 : 28)
-        .padding(.vertical, layout.isPhone ? 14 : 22)
-        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: layout.isPhone ? 22 : 28))
+        .padding(metrics.footer)
+        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: metrics.cornerRadius))
     }
 }
 
@@ -245,6 +319,19 @@ private struct PlayButton: View {
 }
 
 // MARK: - Panes
+
+/// The small caps above a group: HIERNA, EVEN NIETS TE DOEN.
+struct SectionLabel: View {
+    let text: String
+
+    init(_ text: String) {
+        self.text = text
+    }
+
+    var body: some View {
+        Text(text.uppercased()).font(.subheadline.weight(.bold)).tracking(1.2).foregroundStyle(.secondary)
+    }
+}
 
 extension View {
     /// A white card, like every pane on the cook screen. A warm-up's has a dashed border, like its
@@ -282,13 +369,7 @@ private struct Pulse: ViewModifier {
     }
 }
 
-extension Recipe {
-    func laneName(of step: Step) -> String {
-        lanes.first { $0.id == step.lane }?.name ?? step.lane
-    }
-}
-
-/// A step's length: `30 s`, `2 min`, `7,5 min`.
-func duration(_ minutes: Double) -> String {
-    minutes < 1 ? "\(Int((minutes * 60).rounded())) s" : "\(minutes.formatted(.number.locale(Locale(identifier: "nl")))) min"
+/// A length of time: `30 s`, `2 min`, `7,5 min`.
+func duration(_ seconds: TimeInterval) -> String {
+    seconds < 60 ? "\(Int(seconds)) s" : "\((seconds / 60).formatted(.number.locale(Locale(identifier: "nl")))) min"
 }

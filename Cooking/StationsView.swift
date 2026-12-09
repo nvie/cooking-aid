@@ -7,30 +7,34 @@ struct StationsView: View {
     let session: CookSession
     let layout: CookLayout
 
+    private var metrics: CookMetrics { layout.metrics }
+
     var body: some View {
         let recipe = session.recipe, e = session.elapsed
         let stations = recipe.lanes.map { recipe.station($0, at: e) }
         switch layout {
         case .landscape:
-            HStack(spacing: 16) {
+            HStack(spacing: metrics.stationGap) {
                 ForEach(stations, id: \.lane.id) { column($0, e) }
             }
         case .portrait:
-            VStack(spacing: 16) {
-                ForEach(Array(stride(from: 0, to: stations.count, by: 2)), id: \.self) { i in
-                    HStack(spacing: 16) {
-                        ForEach(stations[i..<min(i + 2, stations.count)], id: \.lane.id) { column($0, e) }
-                        if i + 1 == stations.count { Color.clear.frame(maxWidth: .infinity) }
-                    }
-                }
+            // Two by two, the rows sharing the height.
+            GeometryReader { geo in
+                let rows = CGFloat((stations.count + 1) / 2)
+                grid(stations, e, rowHeight: (geo.size.height - metrics.stationGap * (rows - 1)) / rows)
             }
         case .phone:
             ScrollView {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
-                    ForEach(stations, id: \.lane.id) { column($0, e).frame(height: 290) }
-                }
+                grid(stations, e, rowHeight: 290)
             }
             .scrollIndicators(.hidden)
+        }
+    }
+
+    private func grid(_ stations: [Station], _ e: TimeInterval, rowHeight: CGFloat) -> some View {
+        let column = GridItem(.flexible(), spacing: metrics.stationGap)
+        return LazyVGrid(columns: [column, column], spacing: metrics.stationGap) {
+            ForEach(stations, id: \.lane.id) { self.column($0, e).frame(height: rowHeight) }
         }
     }
 
@@ -46,37 +50,41 @@ private struct StationColumn: View {
     let layout: CookLayout
     let seek: (TimeInterval) -> Void
 
-    private var phone: Bool { layout.isPhone }
+    private var metrics: CookMetrics { layout.metrics }
 
     var body: some View {
         let current = station.current, next = station.upcoming.first
-        let soon = current == nil && next.map { $0.start * 60 - elapsed <= 15 } == true
+        let soon = current == nil && next?.startsSoon(at: elapsed) == true
         let color = current.map { recipe.colors.color($0.kind.tone) }
-        VStack(alignment: .leading, spacing: phone ? 10 : 16) {
+        VStack(alignment: .leading, spacing: metrics.stationSpacing) {
             header(current: current, next: next, soon: soon)
             if let current, let color {
-                Ring(step: current, elapsed: elapsed, color: color, diameter: phone ? 104 : layout == .portrait ? 150 : 180)
+                Ring(step: current, elapsed: elapsed, color: color, diameter: metrics.ring)
                     .frame(maxWidth: .infinity)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(current.title).font(.system(size: phone ? 17 : 24, weight: .heavy)).lineLimit(3)
+                    Text(current.title).font(.system(size: metrics.stationTitle, weight: .heavy)).lineLimit(3)
                     if !current.detail.isEmpty {
-                        Text(current.detail).font(phone ? .footnote : .callout).foregroundStyle(.secondary).lineLimit(phone ? 2 : 4)
+                        Text(current.detail)
+                            .font(metrics.stationDetail)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(metrics.stationDetailLines)
                     }
                 }
             } else if let next {
-                let nextColor = recipe.colors.color(next.kind.tone)
                 VStack(spacing: 6) {
                     Text("begint over").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-                    Text(clock(next.start * 60 - elapsed))
-                        .font(.system(size: phone ? 30 : 46, weight: .heavy).monospacedDigit())
-                        .foregroundStyle(soon ? nextColor : .secondary)
+                    Text(clock(next.startsIn(at: elapsed)))
+                        .font(.system(size: metrics.startsIn, weight: .heavy).monospacedDigit())
+                        .foregroundStyle(soon ? recipe.colors.color(next.kind.tone) : .secondary)
                         .pulsing(soon)
-                    Text(next.title).font(phone ? .subheadline.weight(.bold) : .title3.weight(.bold)).multilineTextAlignment(.center)
+                    Text(next.title).font(metrics.stationNext).multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 VStack(spacing: 10) {
-                    Image(systemName: "checkmark.circle").font(.system(size: phone ? 36 : 52)).foregroundStyle(recipe.colors.color(.prep))
+                    Image(systemName: "checkmark.circle")
+                        .font(.system(size: metrics.stationDone))
+                        .foregroundStyle(recipe.colors.color(.prep))
                     Text("Klaar").font(.title3.weight(.bold)).foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -84,9 +92,10 @@ private struct StationColumn: View {
             Spacer(minLength: 0)
             later(current: current)
         }
-        .padding(phone ? 14 : 22)
+        .padding(metrics.stationPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .pane(cornerRadius: phone ? 20 : 26, dashed: current?.kind.isWarmUp == true ? color : nil, faint: current == nil && !soon)
+        .pane(cornerRadius: metrics.stationCornerRadius, dashed: current?.kind.isWarmUp == true ? color : nil,
+              faint: current == nil && !soon)
     }
 
     private func header(current: Step?, next: Step?, soon: Bool) -> some View {
@@ -102,7 +111,8 @@ private struct StationColumn: View {
             }
         return HStack(spacing: 8) {
             Image(systemName: station.lane.icon.systemImage)
-            if !phone { Text(station.lane.name).lineLimit(1) }
+            // An iPhone's columns are too narrow for the name; the icon says which lane it is.
+            if !layout.isPhone { Text(station.lane.name).lineLimit(1) }
             Spacer(minLength: 4)
             Text(tag)
                 .font(.caption2.weight(.bold))
@@ -121,17 +131,20 @@ private struct StationColumn: View {
     /// What comes after on this lane (tap to jump there); or, once it's done, what it did.
     @ViewBuilder
     private func later(current: Step?) -> some View {
-        let after = Array((current == nil ? station.upcoming.dropFirst() : station.upcoming[...]).prefix(phone ? 2 : 3))
+        let after = Array((current == nil ? station.upcoming.dropFirst() : station.upcoming[...]).prefix(metrics.laterCount))
         if !after.isEmpty || station.isDone {
             VStack(alignment: .leading, spacing: 2) {
                 Divider().padding(.bottom, 6)
                 ForEach(after, id: \.self) { step in
-                    Button { seek(step.start * 60) } label: {
+                    Button { seek(step.startSeconds) } label: {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Text("over \(clock(step.start * 60 - elapsed))").fontWeight(.semibold).monospacedDigit().foregroundStyle(.tertiary)
+                            Text("over \(clock(step.startsIn(at: elapsed)))")
+                                .fontWeight(.semibold)
+                                .monospacedDigit()
+                                .foregroundStyle(.tertiary)
                             Text(step.title).lineLimit(1)
                         }
-                        .font(phone ? .caption : .subheadline)
+                        .font(metrics.later)
                         .foregroundStyle(.secondary)
                         .padding(.vertical, 4)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -141,7 +154,7 @@ private struct StationColumn: View {
                 }
                 if station.isDone {
                     ForEach(station.done, id: \.self) { step in
-                        Text(step.title).strikethrough().font(phone ? .caption : .subheadline).foregroundStyle(.tertiary).lineLimit(1)
+                        Text(step.title).strikethrough().font(metrics.later).foregroundStyle(.tertiary).lineLimit(1)
                     }
                 }
             }
@@ -157,19 +170,18 @@ private struct Ring: View {
     let diameter: CGFloat
 
     var body: some View {
-        let remaining = step.end * 60 - elapsed
         let line = diameter * 14 / 190
         ZStack {
             Circle().stroke(Color(.tertiarySystemFill), lineWidth: line)
             Circle()
-                .trim(from: 0, to: remaining / (step.duration * 60))
+                .trim(from: 0, to: 1 - step.progress(at: elapsed))
                 .stroke(color, style: StrokeStyle(lineWidth: line, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             VStack(spacing: 0) {
-                Text(clock(remaining))
+                Text(clock(step.remaining(at: elapsed)))
                     .font(.system(size: diameter * 0.25, weight: .heavy).monospacedDigit())
                     .foregroundStyle(color)
-                    .pulsing(remaining <= 10)
+                    .pulsing(step.endsSoon(at: elapsed))
                 Text("nog").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
             }
         }

@@ -5,16 +5,26 @@ import SwiftUI
 /// near a step's start or end the playhead sticks to it, for winding back while cooking.
 struct ScrubTimeline: View {
     let session: CookSession
-    /// Icons instead of lane names.
-    let compact: Bool
+    let layout: CookLayout
 
-    /// While dragging: the snap point the playhead stuck to, if any.
-    @State private var scrubbing: TimeInterval??
+    @State private var scrub = Scrub.idle
+
+    private enum Scrub {
+        case idle
+        /// Dragging, between snap points.
+        case free
+        /// Dragging, the playhead stuck to a step's start or end.
+        case snapped(SnapPoint)
+
+        var snapPoint: SnapPoint? {
+            if case .snapped(let point) = self { point } else { nil }
+        }
+    }
 
     /// Within this many points of a step's start or end, the playhead sticks to it.
     private static let snapReach: CGFloat = 10
-    private var rowHeight: CGFloat { compact ? 20 : 26 }
     private static let axisHeight: CGFloat = 18
+    private var rowHeight: CGFloat { layout.metrics.timelineRow }
 
     private var recipe: Recipe { session.recipe }
 
@@ -23,7 +33,8 @@ struct ScrubTimeline: View {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(recipe.lanes) { lane in
                     Group {
-                        if compact {
+                        // An iPhone has no room for lane names.
+                        if layout.isPhone {
                             Image(systemName: lane.icon.systemImage)
                         } else {
                             Text(lane.name).lineLimit(1)
@@ -34,7 +45,7 @@ struct ScrubTimeline: View {
                     .frame(height: rowHeight)
                 }
             }
-            .frame(width: compact ? 20 : 92, alignment: .leading)
+            .frame(width: layout.isPhone ? 20 : 92, alignment: .leading)
             GeometryReader { geo in
                 tracks(width: geo.size.width)
             }
@@ -43,7 +54,7 @@ struct ScrubTimeline: View {
     }
 
     private func tracks(width: CGFloat) -> some View {
-        let total = session.total, e = session.elapsed, minute = e / 60
+        let total = session.total, e = session.elapsed
         let x = { (seconds: TimeInterval) in CGFloat(seconds / total) * width }
         let lanesHeight = CGFloat(recipe.lanes.count) * rowHeight
         let tick = TimelineScale.tickInterval(pointsPerMinute: width / recipe.totalMinutes)
@@ -51,9 +62,9 @@ struct ScrubTimeline: View {
             ForEach(Array(recipe.lanes.enumerated()), id: \.element.id) { row, lane in
                 ForEach(recipe.steps.filter { $0.lane == lane.id }, id: \.self) { step in
                     bar(step)
-                        .frame(width: max(2, x(step.duration * 60) - 2), height: rowHeight - 6)
-                        .opacity(minute >= step.end ? 0.28 : step.start <= minute ? 1 : 0.55)
-                        .offset(x: x(step.start * 60), y: CGFloat(row) * rowHeight + 3)
+                        .frame(width: max(2, x(step.durationSeconds) - 2), height: rowHeight - 6)
+                        .opacity(Self.opacity(step.phase(at: e)))
+                        .offset(x: x(step.startSeconds), y: CGFloat(row) * rowHeight + 3)
                 }
             }
             ForEach(Array(stride(from: 0, through: Int(recipe.totalMinutes), by: tick)), id: \.self) { m in
@@ -69,8 +80,8 @@ struct ScrubTimeline: View {
             Circle().fill(Color.playhead)
                 .frame(width: 14, height: 14)
                 .offset(x: x(e) - 7, y: -13)
-            if let snapped = scrubbing {
-                Text(scrubLabel(e, snapped: snapped))
+            if let label = scrubLabel(e) {
+                Text(label)
                     .font(.footnote.weight(.bold).monospacedDigit())
                     .foregroundStyle(Color(.systemBackground))
                     .padding(.horizontal, 10)
@@ -86,13 +97,17 @@ struct ScrubTimeline: View {
             DragGesture(minimumDistance: 0)
                 .onChanged { drag in
                     let seconds = min(max(0, drag.location.x / width), 1) * total
-                    let snapped = recipe.snap(seconds, within: Self.snapReach / width * total)
-                    session.seek(to: snapped ?? seconds.rounded())
-                    scrubbing = .some(snapped)
+                    if let point = recipe.snap(seconds, within: Self.snapReach / width * total) {
+                        session.seek(to: point.seconds)
+                        scrub = .snapped(point)
+                    } else {
+                        session.seek(to: seconds.rounded())
+                        scrub = .free
+                    }
                 }
-                .onEnded { _ in scrubbing = nil }
+                .onEnded { _ in scrub = .idle }
         )
-        .sensoryFeedback(.selection, trigger: scrubbing ?? nil) { _, new in new != nil }
+        .sensoryFeedback(.selection, trigger: scrub.snapPoint?.seconds) { _, new in new != nil }
     }
 
     @ViewBuilder
@@ -105,15 +120,27 @@ struct ScrubTimeline: View {
         }
     }
 
-    /// The time, and at a snap point which step starts or ends there.
-    private func scrubLabel(_ e: TimeInterval, snapped: TimeInterval?) -> String {
-        guard let snapped else { return clock(e) }
-        if let starting = recipe.upcomingSteps(after: snapped - 1).first(where: { $0.start * 60 == snapped }) {
-            return "\(clock(e)) · \(starting.title)"
+    private static func opacity(_ phase: StepPhase) -> Double {
+        switch phase {
+        case .upcoming: 0.55
+        case .now: 1
+        case .done: 0.28
         }
-        if let ending = recipe.steps.first(where: { $0.end * 60 == snapped }) {
-            return "\(clock(e)) · einde \(ending.title.lowercased())"
+    }
+
+    /// While dragging: the time, and at a snap point which step starts or ends there.
+    private func scrubLabel(_ e: TimeInterval) -> String? {
+        switch scrub {
+        case .idle: nil
+        case .free: clock(e)
+        case .snapped(let point):
+            if let starting = point.starting.first {
+                "\(clock(e)) · \(starting.title)"
+            } else if let ending = point.ending.first {
+                "\(clock(e)) · einde \(ending.title.lowercased())"
+            } else {
+                clock(e)
+            }
         }
-        return clock(e)
     }
 }
