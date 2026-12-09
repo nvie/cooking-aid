@@ -145,9 +145,7 @@ struct CookView: View {
             footer
         }
         .padding(metrics.page)
-        // Whatever the clock does, a tick or a jump, is shown moving: steps slide in and out, the
-        // playhead and progress glide. Dragging the playhead opts out, to stay under the finger.
-        .animation(.snappy, value: session.elapsed)
+        .animation(.clock, value: session.elapsed)
         .animation(.snappy, value: mode)
         .background(Color(.systemGroupedBackground))
         .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
@@ -286,7 +284,7 @@ struct CookView: View {
                     .padding(.bottom, 8)
                 switch which {
                 case .ingredients: IngredientsList(recipe: recipe)
-                case .steps: StepsList(session: session).animation(.snappy, value: session.elapsed)
+                case .steps: StepsList(session: session).animation(.clock, value: session.elapsed)
                 }
             }
             // As tall as the middle of the screen, so the timeline stays in view.
@@ -307,6 +305,15 @@ struct CookView: View {
         .padding(metrics.footer)
         .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: metrics.cornerRadius))
     }
+}
+
+extension Animation {
+    /// Whatever the clock does, a tick or a jump, is shown moving: steps slide in and out, the
+    /// playhead and progress glide. Applied on the cook screen (and its popovers, which aren't part
+    /// of it) for every change of the clock. Three things opt out: dragging the playhead, to stay
+    /// under the finger; the timers, whose digits change in place (`timer(size:)`); and the clock
+    /// at the top, which counts through a jump instead (`CountingClock`).
+    static let clock = Animation.snappy
 }
 
 /// Red, like the playhead.

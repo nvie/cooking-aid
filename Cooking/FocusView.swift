@@ -290,7 +290,7 @@ private extension View {
             .defaultScrollAnchor(edge, for: .sizeChanges)
             .onChange(of: move) {
                 guard let target else { return }
-                withAnimation(.snappy) { proxy.scrollTo(target, anchor: anchor) }
+                withAnimation(.clock) { proxy.scrollTo(target, anchor: anchor) }
             }
     }
 }
