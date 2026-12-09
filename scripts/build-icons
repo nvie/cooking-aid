@@ -1,0 +1,14 @@
+#!/bin/sh
+# Renders design/app-icon*.svg into the app's icon sets: 1024×1024, without alpha (App Store requires that).
+# Needs rsvg-convert and magick (brew install librsvg imagemagick).
+set -eu
+root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+assets="$root/Cooking/Assets.xcassets"
+
+render() {
+    rsvg-convert -w 1024 -h 1024 "$root/design/$1" | magick - -background black -alpha remove -alpha off "$2"
+    echo "$2"
+}
+
+render app-icon.svg "$assets/AppIcon.appiconset/AppIcon.png"
+render app-icon-dev.svg "$assets/AppIcon-Dev.appiconset/AppIcon-Dev.png"

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="bg" cx="0.1" cy="0" r="1.4">
+      <stop offset="0" stop-color="#0B6E40"/>
+      <stop offset="0.55" stop-color="#044526"/>
+      <stop offset="1" stop-color="#002614"/>
+    </radialGradient>
+
+    <linearGradient id="green" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#98D46A"/>
+      <stop offset="1" stop-color="#62B943"/>
+    </linearGradient>
+    <linearGradient id="orange" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFAE7E"/>
+      <stop offset="1" stop-color="#FF8A4C"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#A6D6FF"/>
+      <stop offset="1" stop-color="#5CB0FF"/>
+    </linearGradient>
+
+    <!-- Soft highlight along the top edge of each bar -->
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.55"/>
+      <stop offset="0.35" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+
+    <filter id="shadow" x="-10%" y="-20%" width="120%" height="160%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#001A0C" flood-opacity="0.45"/>
+    </filter>
+
+  </defs>
+
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+
+  <g filter="url(#shadow)">
+    <rect x="172" y="282" width="534" height="138" rx="69" fill="url(#green)"/>
+    <rect x="318" y="447" width="536" height="138" rx="69" fill="url(#orange)"/>
+    <rect x="172" y="613" width="586" height="138" rx="69" fill="url(#blue)"/>
+  </g>
+
+  <g fill="url(#sheen)">
+    <rect x="182" y="288" width="514" height="126" rx="63"/>
+    <rect x="328" y="453" width="516" height="126" rx="63"/>
+    <rect x="182" y="619" width="566" height="126" rx="63"/>
+  </g>
+
+  <g fill="#F2101E">
+    <rect x="505" y="240" width="14" height="576" rx="7"/>
+    <path d="M482 212 H542 Q556 212 548 224 L520 264 Q512 275 504 264 L476 224 Q468 212 482 212 Z"/>
+  </g>
+</svg>
