@@ -182,7 +182,7 @@ private struct NextSteps: View {
             .defaultScrollAnchor(.bottom, for: .initialOffset)
             .defaultScrollAnchor(.bottom, for: .sizeChanges)
             // Whenever the clock is moved by hand, back to only what comes next.
-            .onChange(of: session.seeks) {
+            .onChange(of: session.lastMove) {
                 withAnimation(.snappy) { proxy.scrollTo(Self.next, anchor: .top) }
             }
         }
@@ -211,7 +211,7 @@ private struct NextSteps: View {
                 .defaultScrollAnchor(.trailing, for: .initialOffset)
                 .defaultScrollAnchor(.trailing, for: .sizeChanges)
                 // Whenever the clock is moved by hand, back to only what comes next.
-                .onChange(of: session.seeks) {
+                .onChange(of: session.lastMove) {
                     guard let first = upcoming.first else { return }
                     withAnimation(.snappy) { proxy.scrollTo(first, anchor: .leading) }
                 }

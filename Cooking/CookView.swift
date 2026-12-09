@@ -231,7 +231,7 @@ struct CookView: View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             ZStack(alignment: .trailing) {
                 Text(clock(session.total)).hidden()
-                CountingClock(seconds: session.elapsed, jumps: session.jumps)
+                CountingClock(seconds: session.elapsed, lastMove: session.lastMove)
             }
             .timer(size: metrics.clock)
             Text("/ \(clock(session.total))")
