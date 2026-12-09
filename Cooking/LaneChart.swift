@@ -6,27 +6,43 @@ import SwiftUI
 /// Zoomed in, every bar is wide enough to tap and the timeline scrolls sideways, following the
 /// playhead (kept a quarter from the left) unless scrolled by hand in the last 6 seconds. The
 /// overview fits the whole recipe on screen. The choice is remembered per recipe.
-struct LaneChart: View {
+///
+/// Tapping the bars jumps there; dragging over them scrubs, and holding near an edge scrolls the
+/// timeline along. The axis below the bars still swipes the timeline without moving the playhead.
+/// A side with more timeline beyond it fades out.
+struct LaneChart<Accessory: View>: View {
     let session: CookSession
     let compact: Bool
-    /// The line explaining how to use it. Left out where height or width is scarce.
-    let showsHint: Bool
     /// How tall a lane is: more room in portrait makes the timeline bigger.
     let laneHeight: CGFloat
+    /// Goes under the timeline, next to the zoom button: the play controls.
+    @ViewBuilder let accessory: Accessory
 
     @State private var zoomedIn: Bool
     @State private var position = ScrollPosition(edge: .leading)
     @State private var viewport: CGFloat = 0
+    @State private var scroll = ScrollState()
     @State private var userScrolledUntil = Date.distantPast
+    /// Where the finger is while scrubbing, in the tracks' coordinates.
+    @State private var scrubX: CGFloat?
+    @State private var edgeScroller: Task<Void, Never>?
 
-    private static let laneSpacing: CGFloat = 8
-    private static let inset: CGFloat = 16
+    private static var laneSpacing: CGFloat { 8 }
+    private static var inset: CGFloat { 16 }
+    /// Holding the finger this close to an edge while scrubbing scrolls the timeline.
+    private static var edgeZone: CGFloat { 64 }
+    private static var fadeWidth: CGFloat { 32 }
 
-    init(session: CookSession, compact: Bool, showsHint: Bool, laneHeight: CGFloat = 44) {
+    private struct ScrollState: Equatable {
+        var offset: CGFloat = 0
+        var maxOffset: CGFloat = 0
+    }
+
+    init(session: CookSession, compact: Bool, laneHeight: CGFloat = 44, @ViewBuilder accessory: () -> Accessory) {
         self.session = session
         self.compact = compact
-        self.showsHint = showsHint
         self.laneHeight = laneHeight
+        self.accessory = accessory()
         _zoomedIn = State(initialValue: UserDefaults.standard.string(forKey: Self.zoomKey(session.recipe.id)) != "out")
     }
 
@@ -37,9 +53,11 @@ struct LaneChart: View {
         TimelineScale.pointsPerMinute(available: max(1, viewport - Self.inset), recipe: recipe, zoomedIn: zoomedIn)
     }
     private var contentWidth: CGFloat { max(viewport - Self.inset, pointsPerMinute * recipe.totalMinutes) }
+    private var moreBefore: Bool { scroll.offset > 1 }
+    private var moreAfter: Bool { scroll.offset < scroll.maxOffset - 1 }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 10) {
                 labels
                 ScrollView(.horizontal) {
@@ -55,29 +73,51 @@ struct LaneChart: View {
                 .onScrollPhaseChange { _, phase in
                     if phase == .interacting || phase == .decelerating { userScrolledUntil = .now + 6 }
                 }
+                .onScrollGeometryChange(for: ScrollState.self) { geometry in
+                    ScrollState(offset: geometry.contentOffset.x, maxOffset: max(0, geometry.contentSize.width - geometry.containerSize.width))
+                } action: { _, new in
+                    scroll = new
+                }
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { viewport = $0 }
+                .mask { edgeFades }
             }
-            HStack(alignment: .top, spacing: 12) {
-                if showsHint {
-                    Text("Tik op de tijdlijn of op een stap om te springen. Veeg om vooruit te kijken; de tijdlijn volgt de rode lijn weer na een paar seconden. Gestippeld = opwarmen.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
+            HStack(spacing: 10) {
+                accessory
                 Spacer(minLength: 0)
-                Button {
-                    withAnimation(.smooth) { zoomedIn.toggle() }
-                    UserDefaults.standard.set(zoomedIn ? "in" : "out", forKey: Self.zoomKey(recipe.id))
-                    userScrolledUntil = .distantPast
-                } label: {
-                    Label(zoomedIn ? "Overzicht" : "Inzoomen", systemImage: zoomedIn ? "minus.magnifyingglass" : "plus.magnifyingglass")
-                        .font(.subheadline.weight(.semibold))
-                }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
+                zoomButton
             }
         }
         .onChange(of: session.now) { follow() }
         .onChange(of: session.playback) { userScrolledUntil = .distantPast }
+    }
+
+    private var edgeFades: some View {
+        HStack(spacing: 0) {
+            LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+                .frame(width: moreBefore ? Self.fadeWidth : 0)
+            Rectangle()
+            LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                .frame(width: moreAfter ? Self.fadeWidth : 0)
+        }
+        .animation(.easeOut(duration: 0.2), value: moreBefore)
+        .animation(.easeOut(duration: 0.2), value: moreAfter)
+    }
+
+    private var zoomButton: some View {
+        Button {
+            withAnimation(.smooth) { zoomedIn.toggle() }
+            UserDefaults.standard.set(zoomedIn ? "in" : "out", forKey: Self.zoomKey(recipe.id))
+            userScrolledUntil = .distantPast
+        } label: {
+            let label = Label(zoomedIn ? "Overzicht" : "Inzoomen", systemImage: zoomedIn ? "minus.magnifyingglass" : "plus.magnifyingglass")
+            Group {
+                if compact { label.labelStyle(.iconOnly) } else { label.labelStyle(.titleAndIcon) }
+            }
+            .font(.subheadline.weight(.semibold))
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
     }
 
     private var labels: some View {
@@ -87,7 +127,7 @@ struct LaneChart: View {
                     Image(systemName: lane.icon.systemImage).frame(width: 22)
                     if !compact { Text(lane.name).lineLimit(1) }
                 }
-                .font(laneHeight >= 56 ? .subheadline.weight(.medium) : .footnote.weight(.medium))
+                .font(laneHeight >= 52 ? .subheadline.weight(.medium) : .footnote.weight(.medium))
                 .foregroundStyle(.secondary)
                 .frame(height: laneHeight)
             }
@@ -106,7 +146,7 @@ struct LaneChart: View {
                         .fill(Color(.secondarySystemGroupedBackground))
                         .strokeBorder(Color(.separator).opacity(0.5))
                     ForEach(Array(recipe.steps.enumerated().filter { $0.element.lane == lane.id }), id: \.offset) { _, step in
-                        Bar(step: step, colors: colors, large: laneHeight >= 56, isDone: minute >= step.end, isNow: step.start <= minute && minute < step.end)
+                        Bar(step: step, colors: colors, large: laneHeight >= 52, isDone: minute >= step.end, isNow: step.start <= minute && minute < step.end)
                             .frame(width: step.duration * ppm, height: laneHeight - 8)
                             .offset(x: step.start * ppm)
                     }
@@ -121,7 +161,7 @@ struct LaneChart: View {
                 .allowsHitTesting(false)
         }
         .contentShape(.rect)
-        .onTapGesture { location in session.seek(to: location.x / ppm * 60) }
+        .gesture(scrub)
     }
 
     private var axis: some View {
@@ -140,8 +180,46 @@ struct LaneChart: View {
         .frame(width: contentWidth, height: 18, alignment: .leading)
     }
 
+    // MARK: Scrubbing
+
+    private var scrub: some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { drag in
+                scrubX = drag.location.x
+                session.seek(to: drag.location.x / pointsPerMinute * 60)
+                if edgeScroller == nil { edgeScroller = Task { await scrollAtEdges() } }
+            }
+            .onEnded { _ in
+                scrubX = nil
+                edgeScroller?.cancel()
+                edgeScroller = nil
+            }
+    }
+
+    /// While the finger rests near an edge, scrolls that way (faster closer to the edge) and keeps
+    /// the playhead under the finger.
+    private func scrollAtEdges() async {
+        while !Task.isCancelled, let x = scrubX {
+            let inView = x + Self.inset / 2 - scroll.offset
+            let depth = inView > viewport - Self.edgeZone ? (inView - (viewport - Self.edgeZone)) / Self.edgeZone
+                : inView < Self.edgeZone ? -(Self.edgeZone - inView) / Self.edgeZone
+                : 0
+            if depth != 0 {
+                let target = min(max(0, scroll.offset + 14 * min(1, max(-1, depth))), scroll.maxOffset)
+                let moved = target - scroll.offset
+                if moved != 0 {
+                    position.scrollTo(x: target)
+                    scroll.offset = target
+                    scrubX = x + moved
+                    session.seek(to: (x + moved) / pointsPerMinute * 60)
+                }
+            }
+            try? await Task.sleep(for: .milliseconds(16))
+        }
+    }
+
     private func follow() {
-        guard Date.now >= userScrolledUntil, contentWidth + Self.inset > viewport else { return }
+        guard scrubX == nil, Date.now >= userScrolledUntil, contentWidth + Self.inset > viewport else { return }
         let x = session.elapsed / 60 * pointsPerMinute
         let target = min(max(0, x - viewport * 0.25), contentWidth + Self.inset - viewport)
         position.scrollTo(x: target)
