@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "id": "b7e3c9a2-4f1d-4c8e-9a6b-2d5f8e1c3a70",
+  "title": "Gebakken gnocchi met chorizo",
+  "subtitle": "4 porties · gnocchi uit de airfryer · eerst alles snijden",
+  "setup": "Pak snijplank, knoflookpers, rasp, airfryer en koekenpan.",
+  "palette": {
+    "band": { "light": "#1f3a2b", "dark": "#0d1a12" },
+    "prep": { "light": "#4a7d25", "dark": "#9bcf6e" },
+    "water": { "light": "#1f6fa8", "dark": "#7db9e6" },
+    "heat": { "light": "#c4561a", "dark": "#f08a55" },
+    "serve": { "light": "#6b6b63", "dark": "#b4b2a8" }
+  },
+  "lanes": [
+    { "id": "snij", "name": "Snijplank", "icon": "board" },
+    { "id": "air", "name": "Airfryer", "icon": "airfryer" },
+    { "id": "koek", "name": "Koekenpan", "icon": "pan" },
+    { "id": "bord", "name": "Bord", "icon": "plate" }
+  ],
+  "ingredients": [
+    { "name": "gnocchi", "amount": "800 g" },
+    { "name": "chorizo", "amount": "200 g" },
+    { "name": "spruiten, geschoond", "amount": "350 g" },
+    { "name": "rode pesto", "amount": "50 g" },
+    { "name": "grana padano", "amount": "75 g" },
+    { "name": "basilicum", "amount": "15 g" },
+    { "name": "knoflook", "amount": "2 teentjes" },
+    { "name": "olijfolie (pan)", "amount": "1 el" },
+    { "name": "olijfolie (gnocchi)", "amount": "scheutje" },
+    { "name": "zwarte peper", "amount": "naar smaak" }
+  ],
+  "notes": [
+    "Airfryer: 200 °C, 15 min, halverwege omschudden. Ongekookt erin; niet te vol, liefst in één laag.",
+    "Vega: laat de chorizo weg en bak pompoenblokjes mee met de spruiten.",
+    "Extra groen: serveer met een handje rucola."
+  ],
+  "steps": [
+    { "lane": "snij", "kind": "prep", "start": 0, "end": 2, "label": "knofl.", "title": "Knoflook persen", "detail": "2 teentjes, apart zetten." },
+    { "lane": "snij", "kind": "prep", "start": 2, "end": 5, "label": "chorizo", "title": "Chorizo snijden", "detail": "200 g in dunne plakjes." },
+    { "lane": "snij", "kind": "prep", "start": 5, "end": 11, "label": "spruiten", "title": "Spruiten halveren", "detail": "350 g geschoonde spruiten." },
+    { "lane": "snij", "kind": "prep", "start": 11, "end": 13, "label": "basil.", "title": "Basilicum plukken", "detail": "Blaadjes van de steeltjes halen." },
+    { "lane": "air", "kind": "preheat", "start": 12, "end": 15, "label": "200 °C", "title": "Airfryer voorverwarmen", "detail": "200 °C." },
+    { "lane": "snij", "kind": "prep", "start": 13, "end": 15, "label": "kaas", "title": "Kaas raspen", "detail": "75 g grana padano." },
+    { "lane": "air", "kind": "cook", "start": 15, "end": 22.5, "label": "gnocchi", "title": "Gnocchi in de airfryer", "detail": "800 g, met een scheutje olie omgeschept, in de mand." },
+    { "lane": "koek", "kind": "preheat", "start": 15.5, "end": 17.5, "label": "opwarmen", "title": "Koekenpan opwarmen", "detail": "1 el olijfolie, middelhoog vuur." },
+    { "lane": "koek", "kind": "cook", "start": 17.5, "end": 18, "label": "", "title": "Knoflook fruiten", "detail": "Kort, 30 seconden." },
+    { "lane": "koek", "kind": "cook", "start": 18, "end": 20, "label": "chorizo", "title": "Chorizo aanbakken", "detail": "2 minuten." },
+    { "lane": "koek", "kind": "cook", "start": 20, "end": 30, "label": "spruiten 10 min", "title": "Spruiten meebakken", "detail": "10 minuten, af en toe omscheppen." },
+    { "lane": "air", "kind": "cook", "start": 22.5, "end": 23, "label": "", "title": "Gnocchi omschudden", "detail": "Mand eruit, goed schudden, terug." },
+    { "lane": "air", "kind": "cook", "start": 23, "end": 30, "label": "gnocchi", "title": "Gnocchi afbakken", "detail": "Tot ze goudbruin en krokant zijn." },
+    { "lane": "koek", "kind": "cook", "start": 30, "end": 31.5, "label": "", "title": "Gnocchi en pesto erdoor", "detail": "Gnocchi in de pan, 50 g rode pesto erdoor, peper naar smaak." },
+    { "lane": "bord", "kind": "serve", "start": 31.5, "end": 33, "label": "", "title": "Serveren", "detail": "Met de geraspte kaas en basilicum." }
+  ]
+}
