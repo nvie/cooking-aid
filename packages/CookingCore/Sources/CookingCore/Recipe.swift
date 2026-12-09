@@ -11,6 +11,8 @@ public struct Recipe: Hashable, Sendable, Identifiable {
     /// A random UUID, lowercase. Importing a recipe with an existing id replaces that recipe, so a
     /// revision of a recipe keeps its id.
     public var id: String
+    /// The language the recipe is written in, as a BCP 47 tag like `nl` or `en-GB`.
+    public var language: String
     public var title: String
     public var subtitle: String
     /// What to get out before starting (shown before the first step).
@@ -23,10 +25,11 @@ public struct Recipe: Hashable, Sendable, Identifiable {
     public var steps: [Step]
 
     public init(
-        id: String, title: String, subtitle: String = "", setup: String = "", palette: Palette? = nil,
+        id: String, language: String, title: String, subtitle: String = "", setup: String = "", palette: Palette? = nil,
         lanes: [Lane], ingredients: [Ingredient] = [], notes: [String] = [], steps: [Step]
     ) {
         self.id = id
+        self.language = language
         self.title = title
         self.subtitle = subtitle
         self.setup = setup
@@ -199,7 +202,7 @@ public struct HexColor: Codable, Hashable, Sendable, CustomStringConvertible {
 
 extension Recipe: Codable {
     private enum CodingKeys: String, CodingKey {
-        case version, id, title, subtitle, setup, palette, lanes, ingredients, notes, steps
+        case version, id, language, title, subtitle, setup, palette, lanes, ingredients, notes, steps
     }
 
     public init(from decoder: Decoder) throws {
@@ -209,6 +212,7 @@ extension Recipe: Codable {
             throw RecipeError.unsupportedVersion(version)
         }
         id = try c.decode(String.self, forKey: .id)
+        language = try c.decode(String.self, forKey: .language)
         title = try c.decode(String.self, forKey: .title)
         subtitle = try c.decodeIfPresent(String.self, forKey: .subtitle) ?? ""
         setup = try c.decodeIfPresent(String.self, forKey: .setup) ?? ""
@@ -223,6 +227,7 @@ extension Recipe: Codable {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(Recipe.formatVersion, forKey: .version)
         try c.encode(id, forKey: .id)
+        try c.encode(language, forKey: .language)
         try c.encode(title, forKey: .title)
         try c.encode(subtitle, forKey: .subtitle)
         try c.encode(setup, forKey: .setup)
@@ -300,6 +305,9 @@ extension Recipe {
         if UUID(uuidString: id) == nil || id != id.lowercased() {
             throw .invalid("id \"\(id)\" must be a lowercase UUID, like \"3f2b8c1e-9a4d-4e7b-b6c2-5d8e1f0a7c93\".")
         }
+        if !Self.isLanguageTag(language) {
+            throw .invalid("language \"\(language)\" must be a language code, like \"nl\" or \"en-GB\".")
+        }
         if title.trimmingCharacters(in: .whitespaces).isEmpty { throw .invalid("title is empty.") }
         if lanes.isEmpty { throw .invalid("There are no lanes.") }
         var laneIds = Set<String>()
@@ -320,6 +328,17 @@ extension Recipe {
             for (a, b) in zip(onLane, onLane.dropFirst()) where b.start < a.end {
                 throw .invalid("\"\(a.title)\" and \"\(b.title)\" overlap on lane \"\(lane.id)\".")
             }
+        }
+    }
+
+    /// A BCP 47 tag in its common shape: a 2–3 letter lowercase language, then subtags of letters
+    /// and digits (`nl`, `en-GB`, `zh-Hant`).
+    private static func isLanguageTag(_ tag: String) -> Bool {
+        let parts = tag.split(separator: "-", omittingEmptySubsequences: false)
+        guard let language = parts.first, (2...3).contains(language.count),
+              language.allSatisfy({ $0.isASCII && $0.isLowercase }) else { return false }
+        return parts.dropFirst().allSatisfy { part in
+            (1...8).contains(part.count) && part.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) }
         }
     }
 

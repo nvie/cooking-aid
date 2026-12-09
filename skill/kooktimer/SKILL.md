@@ -15,6 +15,7 @@ Strict JSON: double quotes, no comments, no trailing commas. The app rejects any
 
 - `version`: always `1`.
 - `id`: a random lowercase UUID (v4). Generate it with code, for example `python3 -c 'import uuid; print(uuid.uuid4())'`. Never make one up by hand, and never reuse one from another recipe. When you revise a recipe you made earlier in the conversation, keep its `id`: importing a recipe with an `id` the app already has replaces that recipe.
+- `language`: the language the recipe is written in, as a language code: `"nl"` (or `"en"`, `"de"`, …, with a region where it matters, like `"en-GB"`). Write the recipe in Dutch (`"nl"`) unless he asks for another language.
 - `title`: the recipe's name.
 - `subtitle`: one short line, e.g. "4 porties · gnocchi uit de airfryer · eerst alles snijden".
 - `setup`: what to get out before starting, shown before the first step: "Pak snijplank, knoflookpers, rasp, airfryer en koekenpan."

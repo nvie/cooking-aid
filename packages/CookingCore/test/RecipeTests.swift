@@ -12,8 +12,8 @@ private let exampleURL = URL(fileURLWithPath: #filePath)
 private let id = "b7e3c9a2-4f1d-4c8e-9a6b-2d5f8e1c3a70"
 
 /// A minimal recipe, with `steps` spliced in as JSON.
-private func json(id: String = id, lanes: String = #"[{"id":"pan","name":"Pan","icon":"pan"}]"#, steps: String) -> String {
-    #"{"version":1,"id":"\#(id)","title":"Test","lanes":\#(lanes),"steps":\#(steps)}"#
+private func json(id: String = id, language: String = "nl", lanes: String = #"[{"id":"pan","name":"Pan","icon":"pan"}]"#, steps: String) -> String {
+    #"{"version":1,"id":"\#(id)","language":"\#(language)","title":"Test","lanes":\#(lanes),"steps":\#(steps)}"#
 }
 
 private func reason(_ text: String) -> String? {
@@ -28,6 +28,7 @@ private func reason(_ text: String) -> String? {
 @Test func theSkillsExampleParses() throws {
     let recipe = try Recipe.parse(String(contentsOf: exampleURL, encoding: .utf8))
     #expect(recipe.id == "b7e3c9a2-4f1d-4c8e-9a6b-2d5f8e1c3a70")
+    #expect(recipe.language == "nl")
     #expect(recipe.title == "Gebakken gnocchi met chorizo")
     #expect(recipe.lanes.map(\.icon) == [.board, .airfryer, .pan, .plate])
     #expect(recipe.steps.count == 15)
@@ -69,6 +70,16 @@ private func reason(_ text: String) -> String? {
     #expect(reason(json(id: "gnocchi-chorizo", steps: steps))?.hasPrefix(#"id "gnocchi-chorizo" must be a lowercase UUID"#) == true)
     #expect(reason(json(id: id.uppercased(), steps: steps)) != nil)
     #expect(reason(json(steps: steps)) == nil)
+}
+
+@Test func theLanguageIsALanguageTag() {
+    let steps = #"[{"lane":"pan","kind":"cook","start":0,"end":1,"title":"x"}]"#
+    #expect(reason(json(language: "en-GB", steps: steps)) == nil)
+    #expect(reason(json(language: "zh-Hant", steps: steps)) == nil)
+    #expect(reason(json(language: "Dutch", steps: steps)) == #"language "Dutch" must be a language code, like "nl" or "en-GB"."#)
+    #expect(reason(json(language: "NL", steps: steps)) != nil)
+    #expect(reason(json(language: "", steps: steps)) != nil)
+    #expect(reason(#"{"version":1,"id":"\#(id)","title":"Test","lanes":[],"steps":[]}"#) == #"Missing "language"."#)
 }
 
 @Test func stepsMustBeOnALaneAndMoveForward() {

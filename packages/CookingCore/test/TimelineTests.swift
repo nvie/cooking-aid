@@ -4,6 +4,7 @@ import Testing
 
 private let recipe = Recipe(
     id: "b7e3c9a2-4f1d-4c8e-9a6b-2d5f8e1c3a70",
+    language: "nl",
     title: "Test",
     lanes: [Lane(id: "board", name: "Snijplank", icon: .board), Lane(id: "pan", name: "Pan", icon: .pan)],
     steps: [
