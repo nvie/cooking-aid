@@ -103,10 +103,19 @@ private struct RecipeRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: 11)
                 .fill(Color(recipe.colors.band))
-                .frame(width: 44, height: 44)
-                .overlay { Text("\(Int(recipe.totalMinutes.rounded()))").font(.headline.monospacedDigit()).foregroundStyle(.white) }
+                .frame(width: 56, height: 56)
+                .overlay {
+                    let (big, small) = Self.length(Int(recipe.totalMinutes.rounded()))
+                    VStack(spacing: -2) {
+                        Text(big).font(.headline.monospacedDigit())
+                        if !small.isEmpty {
+                            Text(small).font(.caption2.weight(.semibold).monospacedDigit()).opacity(0.75)
+                        }
+                    }
+                    .foregroundStyle(.white)
+                }
             VStack(alignment: .leading, spacing: 2) {
                 Text(recipe.title).font(.headline)
                 if !recipe.subtitle.isEmpty {
@@ -121,6 +130,13 @@ private struct RecipeRow: View {
         }
         .padding(.vertical, 4)
     }
+
+    /// How long the recipe takes, on two lines: `45` over `min`, or from an hour on `2u` over `34m`.
+    private static func length(_ minutes: Int) -> (String, String) {
+        guard minutes >= 60 else { return ("\(minutes)", "min") }
+        let rest = minutes % 60
+        return ("\(minutes / 60)u", rest == 0 ? "" : "\(rest)m")
+    }
 }
 
 /// A recipe that can't be read: a cross (a bug), or a question mark (from a newer format version).
@@ -131,9 +147,9 @@ private struct UnreadableRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: 11)
                 .fill(Color(.tertiarySystemFill))
-                .frame(width: 44, height: 44)
+                .frame(width: 56, height: 56)
                 .overlay { Image(systemName: systemImage).font(.headline).foregroundStyle(.secondary) }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.headline).foregroundStyle(.secondary)
