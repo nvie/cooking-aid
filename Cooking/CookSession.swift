@@ -10,6 +10,11 @@ final class CookSession {
     private(set) var playback: Playback
     /// The moment everything on screen is drawn for. Ticks four times a second.
     private(set) var now = Date()
+    /// How often the clock was moved by hand: dragged or jumped. The page follows it back to
+    /// what comes next.
+    private(set) var seeks = 0
+    /// How often the clock jumped to a step that was tapped: the clock counts through those.
+    private(set) var jumps = 0
 
     @ObservationIgnored private var lastElapsed: TimeInterval
     @ObservationIgnored private let beeper = Beeper()
@@ -45,7 +50,18 @@ final class CookSession {
     }
 
     func togglePlay() { change { $0.toggle(at: now, total: total) } }
-    func seek(to seconds: TimeInterval) { change { $0.seek(to: seconds, at: now, total: total) } }
+    /// Moves the clock, as dragging the playhead does.
+    func seek(to seconds: TimeInterval) {
+        seeks += 1
+        change { $0.seek(to: seconds, at: now, total: total) }
+    }
+
+    /// Moves the clock to the start of a step that was tapped.
+    func jump(to step: Step) {
+        jumps += 1
+        seek(to: step.startSeconds)
+    }
+
     func skip(_ seconds: TimeInterval) { seek(to: elapsed + seconds) }
     func reset() { change { $0.reset() } }
 

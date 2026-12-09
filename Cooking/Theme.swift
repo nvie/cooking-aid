@@ -53,6 +53,16 @@ extension Lane.Icon {
     }
 }
 
+extension View {
+    /// The running clock and the countdowns: thin digits like the Clock app's timers, a little
+    /// heavier when small so they still read at arm's length. Every digit is as wide as the next,
+    /// so nothing moves as they count, and a new time replaces the old at once, never fading.
+    func timer(size: CGFloat) -> some View {
+        font(.system(size: size, weight: size >= 60 ? .thin : .light).monospacedDigit())
+            .contentTransition(.identity)
+    }
+}
+
 /// `m:ss`, the way the clock and the step times read.
 func clock(_ seconds: TimeInterval) -> String {
     let s = max(0, Int(seconds.rounded()))

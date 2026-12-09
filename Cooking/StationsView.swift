@@ -39,7 +39,7 @@ struct StationsView: View {
     }
 
     private func column(_ station: Station, _ e: TimeInterval) -> some View {
-        StationColumn(station: station, recipe: session.recipe, elapsed: e, layout: layout) { session.seek(to: $0) }
+        StationColumn(station: station, recipe: session.recipe, elapsed: e, layout: layout) { session.jump(to: $0) }
     }
 }
 
@@ -48,7 +48,7 @@ private struct StationColumn: View {
     let recipe: Recipe
     let elapsed: TimeInterval
     let layout: CookLayout
-    let seek: (TimeInterval) -> Void
+    let jump: (Step) -> Void
 
     private var metrics: CookMetrics { layout.metrics }
 
@@ -62,7 +62,7 @@ private struct StationColumn: View {
                 Ring(step: current, elapsed: elapsed, color: color, diameter: metrics.ring)
                     .frame(maxWidth: .infinity)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(current.title).font(.system(size: metrics.stationTitle, weight: .heavy)).lineLimit(3)
+                    Text(current.title).font(.system(size: metrics.stationTitle, weight: .bold)).lineLimit(3)
                     if !current.detail.isEmpty {
                         Text(current.detail)
                             .font(metrics.stationDetail)
@@ -74,7 +74,7 @@ private struct StationColumn: View {
                 VStack(spacing: 6) {
                     Text("begint over").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                     Text(clock(next.startsIn(at: elapsed)))
-                        .font(.system(size: metrics.startsIn, weight: .heavy).monospacedDigit())
+                        .timer(size: metrics.startsIn)
                         .foregroundStyle(soon ? recipe.colors.color(next.kind.tone) : .secondary)
                         .pulsing(soon)
                     Text(next.title).font(metrics.stationNext).multilineTextAlignment(.center)
@@ -136,7 +136,7 @@ private struct StationColumn: View {
             VStack(alignment: .leading, spacing: 2) {
                 Divider().padding(.bottom, 6)
                 ForEach(after, id: \.self) { step in
-                    Button { seek(step.startSeconds) } label: {
+                    Button { jump(step) } label: {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             Text("over \(clock(step.startsIn(at: elapsed)))")
                                 .fontWeight(.semibold)
@@ -179,7 +179,7 @@ private struct Ring: View {
                 .rotationEffect(.degrees(-90))
             VStack(spacing: 0) {
                 Text(clock(step.remaining(at: elapsed)))
-                    .font(.system(size: diameter * 0.25, weight: .heavy).monospacedDigit())
+                    .timer(size: diameter * 0.25)
                     .foregroundStyle(color)
                     .pulsing(step.endsSoon(at: elapsed))
                 Text("nog").font(.caption.weight(.semibold)).foregroundStyle(.secondary)

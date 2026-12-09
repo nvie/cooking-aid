@@ -63,7 +63,7 @@ struct StepsList: View {
 
     private func row(_ step: Step, phase: StepPhase) -> some View {
         let color = recipe.colors.color(step.kind.tone)
-        return Button { session.seek(to: step.startSeconds) } label: {
+        return Button { session.jump(to: step) } label: {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(clock(step.startSeconds))
                     .font(.subheadline.weight(.bold).monospacedDigit())

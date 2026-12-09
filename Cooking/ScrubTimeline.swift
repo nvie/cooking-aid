@@ -97,12 +97,17 @@ struct ScrubTimeline: View {
             DragGesture(minimumDistance: 0)
                 .onChanged { drag in
                     let seconds = min(max(0, drag.location.x / width), 1) * total
-                    if let point = recipe.snap(seconds, within: Self.snapReach / width * total) {
-                        session.seek(to: point.seconds)
-                        scrub = .snapped(point)
-                    } else {
-                        session.seek(to: seconds.rounded())
-                        scrub = .free
+                    // Under the finger, never animated towards it.
+                    var instant = Transaction()
+                    instant.disablesAnimations = true
+                    withTransaction(instant) {
+                        if let point = recipe.snap(seconds, within: Self.snapReach / width * total) {
+                            session.seek(to: point.seconds)
+                            scrub = .snapped(point)
+                        } else {
+                            session.seek(to: seconds.rounded())
+                            scrub = .free
+                        }
                     }
                 }
                 .onEnded { _ in scrub = .idle }
@@ -128,16 +133,17 @@ struct ScrubTimeline: View {
         }
     }
 
-    /// While dragging: the time, and at a snap point which step starts or ends there.
+    /// While dragging: the time; at a snap point instead, which step starts there (and how long it
+    /// takes) or ends there.
     private func scrubLabel(_ e: TimeInterval) -> String? {
         switch scrub {
         case .idle: nil
         case .free: clock(e)
         case .snapped(let point):
             if let starting = point.starting.first {
-                "\(clock(e)) · \(starting.title)"
+                "\(starting.title) · \(duration(starting.durationSeconds))"
             } else if let ending = point.ending.first {
-                "\(clock(e)) · einde \(ending.title.lowercased())"
+                "Einde \(ending.title.lowercased())"
             } else {
                 clock(e)
             }

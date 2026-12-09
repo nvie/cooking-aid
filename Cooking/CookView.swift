@@ -42,6 +42,9 @@ struct CookMetrics {
     var timelineRow: CGFloat
     // Focus.
     var paneGap: CGFloat
+    /// The height a step's pane takes at full size. With less room each (several steps at once),
+    /// panes scale down to fit.
+    var stepPaneHeight: CGFloat
     var stepPadding: EdgeInsets
     var stepSpacing: CGFloat
     var stepLabel: Font
@@ -71,9 +74,9 @@ struct CookMetrics {
         gap: 24, page: EdgeInsets(top: 12, leading: 28, bottom: 20, trailing: 28), title: .title3.weight(.bold),
         clock: 40, clockTotal: 17, cornerRadius: 28,
         playButton: 76, footer: EdgeInsets(top: 22, leading: 28, bottom: 22, trailing: 28), timelineRow: 26,
-        paneGap: 20, stepPadding: EdgeInsets(top: 28, leading: 32, bottom: 20, trailing: 32), stepSpacing: 24,
+        paneGap: 20, stepPaneHeight: 250, stepPadding: EdgeInsets(top: 28, leading: 32, bottom: 20, trailing: 32), stepSpacing: 24,
         stepLabel: .subheadline.weight(.bold), stepTitle: 52, stepTitleTracking: -1.5, stepDetail: .title3,
-        countdown: 100, countdownTracking: -4, progressBar: 10, finished: 64,
+        countdown: 100, countdownTracking: -2, progressBar: 10, finished: 64,
         stationGap: 16, stationPadding: 22, stationSpacing: 16, stationCornerRadius: 26, ring: 180, stationTitle: 24,
         stationDetail: .callout, stationDetailLines: 4, startsIn: 46, stationNext: .title3.weight(.bold), stationDone: 52,
         laterCount: 3, later: .subheadline
@@ -91,9 +94,9 @@ struct CookMetrics {
         gap: 14, page: EdgeInsets(top: 4, leading: 14, bottom: 6, trailing: 14), title: .headline,
         clock: 30, clockTotal: 14, cornerRadius: 22,
         playButton: 56, footer: EdgeInsets(top: 14, leading: 14, bottom: 14, trailing: 14), timelineRow: 20,
-        paneGap: 14, stepPadding: EdgeInsets(top: 16, leading: 18, bottom: 16, trailing: 18), stepSpacing: 12,
+        paneGap: 14, stepPaneHeight: 0, stepPadding: EdgeInsets(top: 16, leading: 18, bottom: 16, trailing: 18), stepSpacing: 12,
         stepLabel: .caption.weight(.bold), stepTitle: 26, stepTitleTracking: -0.5, stepDetail: .body,
-        countdown: 44, countdownTracking: -1, progressBar: 6, finished: 34,
+        countdown: 44, countdownTracking: -0.5, progressBar: 6, finished: 34,
         stationGap: 12, stationPadding: 14, stationSpacing: 10, stationCornerRadius: 20, ring: 104, stationTitle: 17,
         stationDetail: .footnote, stationDetailLines: 2, startsIn: 30, stationNext: .subheadline.weight(.bold), stationDone: 36,
         laterCount: 2, later: .caption
@@ -135,11 +138,17 @@ struct CookView: View {
                 case .stations: StationsView(session: session, layout: layout)
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // Exactly the room between header and footer, whatever is in it: never pushes them aside.
+            .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+            .clipped()
             .onGeometryChange(for: CGFloat.self, of: \.size.height) { mainHeight = $0 }
             footer
         }
         .padding(metrics.page)
+        // Whatever the clock does, a tick or a jump, is shown moving: steps slide in and out, the
+        // playhead and progress glide. Dragging the playhead opts out, to stay under the finger.
+        .animation(.snappy, value: session.elapsed)
+        .animation(.snappy, value: mode)
         .background(Color(.systemGroupedBackground))
         .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
         // The header has its own back button.
@@ -222,9 +231,9 @@ struct CookView: View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             ZStack(alignment: .trailing) {
                 Text(clock(session.total)).hidden()
-                Text(clock(session.elapsed))
+                CountingClock(seconds: session.elapsed, jumps: session.jumps)
             }
-            .font(.system(size: metrics.clock, weight: .bold).monospacedDigit())
+            .timer(size: metrics.clock)
             Text("/ \(clock(session.total))")
                 .font(.system(size: metrics.clockTotal, weight: .medium).monospacedDigit())
                 .foregroundStyle(.secondary)
@@ -277,7 +286,7 @@ struct CookView: View {
                     .padding(.bottom, 8)
                 switch which {
                 case .ingredients: IngredientsList(recipe: recipe)
-                case .steps: StepsList(session: session)
+                case .steps: StepsList(session: session).animation(.snappy, value: session.elapsed)
                 }
             }
             // As tall as the middle of the screen, so the timeline stays in view.

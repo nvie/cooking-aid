@@ -32,13 +32,28 @@ struct FocusView: View {
         }
     }
 
+    /// On an iPhone the page scrolls, so the panes take what they need. On an iPad they share the
+    /// height, scaled down to fit when several steps run at once.
+    @ViewBuilder
     private var panes: some View {
+        if layout.isPhone {
+            panes(scale: 1)
+        } else {
+            GeometryReader { geo in
+                let count = CGFloat(max(1, recipe.steps(at: session.elapsed).count))
+                let each = (geo.size.height - metrics.paneGap * (count - 1)) / count
+                panes(scale: min(1, each / metrics.stepPaneHeight))
+            }
+        }
+    }
+
+    private func panes(scale: CGFloat) -> some View {
         let e = session.elapsed
         let now = recipe.steps(at: e)
         return VStack(spacing: metrics.paneGap) {
             if e >= session.total {
                 VStack(spacing: 10) {
-                    Text("Eet smakelijk").font(.system(size: metrics.finished, weight: .heavy))
+                    Text("Eet smakelijk").font(.system(size: metrics.finished, weight: .bold))
                     Text("Alles is klaar.").font(.title3).opacity(0.75)
                 }
                 .foregroundStyle(.white)
@@ -55,7 +70,7 @@ struct FocusView: View {
                 .pane(cornerRadius: metrics.cornerRadius)
             } else {
                 ForEach(now, id: \.self) { step in
-                    StepPane(step: step, recipe: recipe, elapsed: e, metrics: metrics)
+                    StepPane(step: step, recipe: recipe, elapsed: e, metrics: metrics, scale: scale)
                 }
             }
         }
@@ -69,18 +84,20 @@ private struct StepPane: View {
     let recipe: Recipe
     let elapsed: TimeInterval
     let metrics: CookMetrics
+    /// Below 1 when the pane has less room than at full size.
+    let scale: CGFloat
 
     var body: some View {
         let color = recipe.colors.color(step.kind.tone)
         VStack(spacing: 0) {
-            HStack(alignment: .top, spacing: metrics.stepSpacing) {
-                VStack(alignment: .leading, spacing: metrics.stepSpacing / 2) {
+            HStack(alignment: .top, spacing: metrics.stepSpacing * scale) {
+                VStack(alignment: .leading, spacing: metrics.stepSpacing / 2 * scale) {
                     Text("\(recipe.laneName(of: step).uppercased()) · \(step.kind.isWarmUp ? "OPWARMEN" : "NU")")
                         .font(metrics.stepLabel)
                         .tracking(1.2)
                         .foregroundStyle(color)
                     Text(step.title)
-                        .font(.system(size: metrics.stepTitle, weight: .heavy))
+                        .font(.system(size: metrics.stepTitle * scale, weight: .bold))
                         .tracking(metrics.stepTitleTracking)
                         .lineLimit(2)
                         .minimumScaleFactor(0.7)
@@ -88,20 +105,21 @@ private struct StepPane: View {
                         Text(step.detail)
                             .font(metrics.stepDetail)
                             .foregroundStyle(.secondary)
+                            .lineLimit(scale < 1 ? 1 : nil)
                     }
                 }
                 Spacer(minLength: 0)
                 VStack(alignment: .trailing, spacing: 0) {
                     Text("nog").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                     Text(clock(step.remaining(at: elapsed)))
-                        .font(.system(size: metrics.countdown, weight: .bold).monospacedDigit())
-                        .tracking(metrics.countdownTracking)
+                        .timer(size: metrics.countdown * scale)
+                        .tracking(metrics.countdownTracking * scale)
                         .foregroundStyle(color)
                         .pulsing(step.endsSoon(at: elapsed))
                 }
                 .fixedSize()
             }
-            .padding(metrics.stepPadding)
+            .padding(metrics.stepPadding.scaled(by: scale))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             GeometryReader { geo in
                 Rectangle().fill(Color(.tertiarySystemFill))
@@ -117,37 +135,101 @@ private struct StepPane: View {
 
 // MARK: - Next
 
-/// What comes next; tapping one jumps there. Beside the panes: the first two as cards, a few more
-/// as rows. Under them (an iPad upright): three cards side by side, each in its place even when
-/// fewer are left, so nothing moves as the clock runs.
+/// What comes next, and before it what's on now and what came earlier: scroll back to see those,
+/// tap any to jump there. Beside the panes (iPad on its side), a column: the next two as cards, a
+/// few more as rows, now and earlier above. Under them (iPad upright), a strip of three cards, the
+/// earlier ones to the left. On an iPhone, only what comes next.
 private struct NextSteps: View {
     let session: CookSession
     let layout: CookLayout
 
+    private static let next = "next"
+
     var body: some View {
-        let upcoming = session.recipe.upcomingSteps(after: session.elapsed)
-        VStack(alignment: .leading, spacing: 12) {
+        let e = session.elapsed
+        let earlier = session.recipe.orderedSteps.filter { $0.startSeconds <= e }
+        let upcoming = session.recipe.upcomingSteps(after: e)
+        switch layout {
+        case .landscape: column(earlier: earlier, upcoming: upcoming, at: e)
+        case .portrait: strip(earlier: earlier, upcoming: upcoming)
+        case .phone: next(upcoming)
+        }
+    }
+
+    /// Earlier, now and next, top to bottom, resting on next.
+    private func column(earlier: [Step], upcoming: [Step], at e: TimeInterval) -> some View {
+        let done = earlier.filter { $0.phase(at: e) == .done }
+        let now = earlier.filter { $0.phase(at: e) == .now }
+        return ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    if !done.isEmpty {
+                        SectionLabel("Eerder").padding(.leading, 4)
+                        ForEach(done, id: \.self) { NextRow(session: session, step: $0) }
+                    }
+                    if !now.isEmpty {
+                        SectionLabel("Nu").padding(.leading, 4)
+                        ForEach(now, id: \.self) { NextRow(session: session, step: $0) }
+                    }
+                    // Exactly the panel's height and last, so the panel rests on it: the earlier
+                    // steps are above, out of view until scrolled to.
+                    next(upcoming)
+                        .containerRelativeFrame(.vertical, alignment: .top)
+                        .id(Self.next)
+                }
+            }
+            .scrollIndicators(.hidden)
+            .defaultScrollAnchor(.bottom, for: .initialOffset)
+            .defaultScrollAnchor(.bottom, for: .sizeChanges)
+            // Whenever the clock is moved by hand, back to only what comes next.
+            .onChange(of: session.seeks) {
+                withAnimation(.snappy) { proxy.scrollTo(Self.next, anchor: .top) }
+            }
+        }
+    }
+
+    /// Earlier and next, left to right, three cards wide, resting on next.
+    private func strip(earlier: [Step], upcoming: [Step]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
             SectionLabel("Hierna").padding(.leading, 4)
-            switch layout {
-            case .portrait:
-                HStack(spacing: 14) {
-                    ForEach(0..<3, id: \.self) { i in
-                        if i < upcoming.count {
-                            NextCard(session: session, step: upcoming[i])
-                        } else {
-                            Color.clear.frame(maxWidth: .infinity)
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    // By step, so a step moving on slides over rather than its slot changing text.
+                    HStack(spacing: 14) {
+                        ForEach(earlier + upcoming.prefix(3), id: \.self) { step in
+                            NextCard(session: session, step: step)
+                                .containerRelativeFrame(.horizontal, count: 3, spacing: 14)
+                        }
+                        // Three wide even when fewer are left, so nothing moves as the clock runs.
+                        ForEach(min(3, upcoming.count)..<3, id: \.self) { _ in
+                            Color.clear.containerRelativeFrame(.horizontal, count: 3, spacing: 14)
                         }
                     }
+                    .fixedSize(horizontal: false, vertical: true)
                 }
-                .fixedSize(horizontal: false, vertical: true)
-            case .landscape, .phone:
-                ForEach(upcoming.prefix(2), id: \.self) { step in
-                    NextCard(session: session, step: step)
+                .scrollIndicators(.hidden)
+                .defaultScrollAnchor(.trailing, for: .initialOffset)
+                .defaultScrollAnchor(.trailing, for: .sizeChanges)
+                // Whenever the clock is moved by hand, back to only what comes next.
+                .onChange(of: session.seeks) {
+                    guard let first = upcoming.first else { return }
+                    withAnimation(.snappy) { proxy.scrollTo(first, anchor: .leading) }
                 }
-                ForEach(upcoming.dropFirst(2).prefix(layout.metrics.laterCount), id: \.self) { step in
+            }
+        }
+    }
+
+    /// Under HIERNA: the next two as cards, a few more as rows. One list by step, so a step moving
+    /// up from a row to a card stays the same view.
+    private func next(_ upcoming: [Step]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionLabel("Hierna").padding(.leading, 4)
+            ForEach(Array(upcoming.prefix(2 + layout.metrics.laterCount).enumerated()), id: \.element) { i, step in
+                if i < 2 {
+                    NextCard(session: session, step: step).fixedSize(horizontal: false, vertical: true)
+                } else {
                     NextRow(session: session, step: step)
                 }
-                Spacer(minLength: 0)
             }
         }
     }
@@ -161,13 +243,16 @@ private struct NextCard: View {
         let e = session.elapsed
         let color = session.recipe.colors.color(step.kind.tone)
         let soon = step.startsSoon(at: e)
-        Button { session.seek(to: step.startSeconds) } label: {
+        Button { session.jump(to: step) } label: {
             HStack(spacing: 14) {
-                Text(clock(step.startsIn(at: e)))
-                    .font(.title2.weight(.bold).monospacedDigit())
-                    .foregroundStyle(soon ? color : .secondary)
-                    .pulsing(soon)
-                    .frame(width: 72, alignment: .leading)
+                // Only what's still to come counts down; the rest would only make it busier.
+                if step.phase(at: e) == .upcoming {
+                    Text(clock(step.startsIn(at: e)))
+                        .timer(size: 24)
+                        .foregroundStyle(soon ? color : .secondary)
+                        .pulsing(soon)
+                        .frame(width: 72, alignment: .leading)
+                }
                 VStack(alignment: .leading, spacing: 3) {
                     Text(step.title).font(.headline)
                     Text("\(session.recipe.laneName(of: step)) · \(duration(step.durationSeconds))")
@@ -180,6 +265,7 @@ private struct NextCard: View {
             .padding(.vertical, 16)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .pane(cornerRadius: 22, dashed: step.kind.isWarmUp ? color : nil)
+            .opacity(step.phase(at: e) == .done ? 0.55 : 1)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -191,20 +277,23 @@ private struct NextRow: View {
     let step: Step
 
     var body: some View {
-        Button { session.seek(to: step.startSeconds) } label: {
+        Button { session.jump(to: step) } label: {
             HStack(spacing: 14) {
-                Text(clock(step.startsIn(at: session.elapsed)))
-                    .fontWeight(.semibold)
-                    .monospacedDigit()
-                    .frame(width: 70, alignment: .leading)
                 Text(step.title)
                 Spacer(minLength: 0)
             }
             .foregroundStyle(.secondary)
+            .opacity(step.phase(at: session.elapsed) == .done ? 0.55 : 1)
             .padding(.horizontal, 20)
             .padding(.vertical, 6)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+    }
+}
+
+extension EdgeInsets {
+    func scaled(by factor: CGFloat) -> EdgeInsets {
+        EdgeInsets(top: top * factor, leading: leading * factor, bottom: bottom * factor, trailing: trailing * factor)
     }
 }
