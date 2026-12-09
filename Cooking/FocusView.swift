@@ -36,20 +36,20 @@ struct FocusView: View {
     /// height, scaled down to fit when several steps run at once.
     @ViewBuilder
     private var panes: some View {
+        let now = recipe.steps(at: session.elapsed)
         if layout.isPhone {
-            panes(scale: 1)
+            panes(now, scale: 1)
         } else {
             GeometryReader { geo in
-                let count = CGFloat(max(1, recipe.steps(at: session.elapsed).count))
+                let count = CGFloat(max(1, now.count))
                 let each = (geo.size.height - metrics.paneGap * (count - 1)) / count
-                panes(scale: min(1, each / metrics.stepPaneHeight))
+                panes(now, scale: min(1, each / metrics.stepPaneHeight))
             }
         }
     }
 
-    private func panes(scale: CGFloat) -> some View {
+    private func panes(_ now: [Step], scale: CGFloat) -> some View {
         let e = session.elapsed
-        let now = recipe.steps(at: e)
         return VStack(spacing: metrics.paneGap) {
             if e >= session.total {
                 VStack(spacing: 10) {
