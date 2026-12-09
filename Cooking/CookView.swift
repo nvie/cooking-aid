@@ -43,7 +43,7 @@ struct CookMetrics {
     // Focus.
     var paneGap: CGFloat
     /// The height a step's pane takes at full size. With less room each (several steps at once),
-    /// panes scale down to fit.
+    /// panes scale down to fit. An iPhone's page scrolls, so there they always get it.
     var stepPaneHeight: CGFloat
     var stepPadding: EdgeInsets
     var stepSpacing: CGFloat
@@ -94,7 +94,7 @@ struct CookMetrics {
         gap: 14, page: EdgeInsets(top: 4, leading: 14, bottom: 6, trailing: 14), title: .headline,
         clock: 30, clockTotal: 14, cornerRadius: 22,
         playButton: 56, footer: EdgeInsets(top: 14, leading: 14, bottom: 14, trailing: 14), timelineRow: 20,
-        paneGap: 14, stepPaneHeight: 0, stepPadding: EdgeInsets(top: 16, leading: 18, bottom: 16, trailing: 18), stepSpacing: 12,
+        paneGap: 14, stepPaneHeight: 140, stepPadding: EdgeInsets(top: 16, leading: 18, bottom: 16, trailing: 18), stepSpacing: 12,
         stepLabel: .caption.weight(.bold), stepTitle: 26, stepTitleTracking: -0.5, stepDetail: .body,
         countdown: 44, countdownTracking: -0.5, progressBar: 6, finished: 34,
         stationGap: 12, stationPadding: 14, stationSpacing: 10, stationCornerRadius: 20, ring: 104, stationTitle: 17,
