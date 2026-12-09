@@ -42,6 +42,12 @@ public struct Recipe: Hashable, Sendable, Identifiable {
 
     /// Where the last step ends.
     public var totalMinutes: Double { steps.map(\.end).max() ?? 0 }
+
+    /// The name of the lane `step` is on. Validated recipes have every step on one of their lanes;
+    /// any other step goes by its lane id.
+    public func laneName(of step: Step) -> String {
+        lanes.first { $0.id == step.lane }?.name ?? step.lane
+    }
 }
 
 public struct Lane: Codable, Equatable, Hashable, Sendable, Identifiable {

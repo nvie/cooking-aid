@@ -32,10 +32,53 @@ private let recipe = Recipe(
     #expect(recipe.steps(at: 600).map(\.title) == [])
 }
 
+@Test func orderedStepsAreByStartThenInLaneOrder() {
+    #expect(recipe.orderedSteps.map(\.title) == ["Snijden", "Opwarmen", "Raspen", "Bakken", "Serveren"])
+}
+
 @Test func upcomingStepsAreSoonestFirstThenInLaneOrder() {
     #expect(recipe.upcomingSteps(after: 0).map(\.title) == ["Opwarmen", "Raspen", "Bakken", "Serveren"])
     #expect(recipe.upcomingSteps(after: 60).map(\.title) == ["Raspen", "Bakken", "Serveren"])
     #expect(recipe.upcomingSteps(after: 570).map(\.title) == [])
+}
+
+@Test func stepTimesAreWholeSeconds() {
+    let step = Step(lane: "pan", kind: .cook, start: 0.1, end: 0.35, title: "Kort")
+    #expect(step.startSeconds == 6)
+    #expect(step.endSeconds == 21)
+    #expect(step.durationSeconds == 15)
+}
+
+@Test func aStepIsUpcomingThenNowThenDone() {
+    let cut = recipe.steps[2], warm = recipe.steps[0]
+    #expect(cut.title == "Snijden")
+    #expect(cut.phase(at: 0) == .now)
+    #expect(cut.phase(at: 119) == .now)
+    #expect(cut.phase(at: 120) == .done)
+    #expect(warm.phase(at: 30) == .upcoming)
+}
+
+@Test func aStepCountsDownAndFillsUp() {
+    let cut = recipe.steps[2], warm = recipe.steps[0]
+    #expect(warm.startsIn(at: 30) == 30)
+    #expect(cut.remaining(at: 30) == 90)
+    #expect(cut.progress(at: 30) == 0.25)
+    #expect(warm.progress(at: 0) == 0)
+    #expect(cut.progress(at: 300) == 1)
+}
+
+@Test func aStepStartsSoonInFifteenSecondsAndEndsSoonInTen() {
+    let warm = recipe.steps[0], cut = recipe.steps[2]
+    #expect(warm.startsSoon(at: 45))
+    #expect(!warm.startsSoon(at: 44))
+    #expect(!warm.startsSoon(at: 60))
+    #expect(cut.endsSoon(at: 110))
+    #expect(!cut.endsSoon(at: 109))
+    #expect(!cut.endsSoon(at: 120))
+}
+
+@Test func aStepsLaneNameComesFromItsLane() {
+    #expect(recipe.laneName(of: recipe.steps[0]) == "Pan")
 }
 
 @Test func beepsWhenTheClockPassesAStart() {
@@ -63,10 +106,16 @@ private let recipe = Recipe(
 }
 
 @Test func scrubbingSnapsToStartsAndEnds() {
-    #expect(recipe.snapPoints == [0, 60, 120, 180, 570, 600])
-    #expect(recipe.snap(65, within: 10) == 60)
+    #expect(recipe.snapPoints.map(\.seconds) == [0, 60, 120, 180, 570, 600])
+    #expect(recipe.snap(65, within: 10)?.seconds == 60)
     #expect(recipe.snap(75, within: 10) == nil)
-    #expect(recipe.snap(595, within: 30) == 600)
+    #expect(recipe.snap(595, within: 30)?.seconds == 600)
+}
+
+@Test func aSnapPointKnowsWhatStartsAndEndsThere() {
+    let point = recipe.snap(120, within: 1)
+    #expect(point?.starting.map(\.title) == ["Raspen", "Bakken"])
+    #expect(point?.ending.map(\.title) == ["Snijden", "Opwarmen"])
 }
 
 @Test func ticksStayApart() {
