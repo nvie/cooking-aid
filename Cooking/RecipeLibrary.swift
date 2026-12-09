@@ -1,65 +1,153 @@
 import CookingCore
 import Foundation
 import Observation
+import Storage
 
-/// Every recipe ever imported, one JSON file each, newest import first.
-@Observable
-final class RecipeLibrary {
-    private(set) var recipes: [Recipe] = []
-    /// Why a stored recipe could not be read, by file name. Never silently dropped.
-    private(set) var unreadable: [String: String] = [:]
+/// A stored recipe as the list shows it: one to cook, or why it can't be read.
+struct LibraryEntry: Identifiable {
+    let id: RecipeID
+    /// Its JSON, exactly as imported.
+    let text: String
+    let content: Content
+    /// What the list calls it: its title, also when it can't be read, if its JSON has one.
+    let title: String
 
-    private let folder: URL
-
-    init(folder: URL = URL.applicationSupportDirectory.appending(path: "Recipes", directoryHint: .isDirectory)) {
-        self.folder = folder
-        load()
+    enum Content {
+        case recipe(Recipe)
+        /// Written in a newer format version than this app reads.
+        case needsNewerApp(version: Int)
+        /// Doesn't read, for any other reason: a bug, never normal use.
+        case unreadable(RecipeError)
     }
 
-    /// Adds a recipe from its JSON text, replacing the one with the same id.
+    init(_ stored: StoredRecipe) {
+        id = stored.id
+        text = stored.text
+        do throws(RecipeError) {
+            let recipe = try Recipe.parse(stored.text)
+            content = .recipe(recipe)
+            title = recipe.title
+        } catch {
+            if case .unsupportedVersion(let version) = error, version > Recipe.formatVersion {
+                content = .needsNewerApp(version: version)
+            } else {
+                content = .unreadable(error)
+            }
+            title = Self.peekTitle(stored.text) ?? stored.id
+        }
+    }
+
+    var recipe: Recipe? {
+        if case .recipe(let recipe) = content { recipe } else { nil }
+    }
+
+    private struct Peek: Decodable {
+        var title: String?
+    }
+
+    /// The `title` of JSON that doesn't read as a recipe.
+    private static func peekTitle(_ text: String) -> String? {
+        guard let peek = try? JSONDecoder().decode(Peek.self, from: Data(text.utf8)), let title = peek.title,
+              !title.trimmingCharacters(in: .whitespaces).isEmpty
+        else { return nil }
+        return title
+    }
+}
+
+/// Every imported recipe, kept on this device and synced with the user's other devices through
+/// iCloud, the most recently imported first.
+@Observable
+final class RecipeLibrary {
+    private(set) var entries: [LibraryEntry] = []
+    /// What went wrong last, until it's dismissed.
+    private(set) var failure: String?
+
+    private let store: RecipeStore
+    private let sync: CloudSync
+
+    /// Where the recipes are kept in the user's iCloud.
+    private static let containerID = "iCloud.com.nvie.cooking"
+
+    init() throws {
+        let support = URL.applicationSupportDirectory
+        store = try RecipeStore(folder: support.appending(path: "Library", directoryHint: .isDirectory))
+        try Self.adoptLoose(from: support.appending(path: "Recipes", directoryHint: .isDirectory), into: store)
+        sync = CloudSync(store: store, containerID: Self.containerID)
+        show(store.recipes())
+        let store = store, sync = sync
+        Task { [weak self] in
+            for await recipes in store.updates() { self?.show(recipes) }
+        }
+        Task { [weak self] in
+            do {
+                try await sync.start()
+            } catch {
+                self?.failure = "iCloud-synchronisatie kon niet starten: \(error)"
+            }
+        }
+    }
+
+    func entry(_ id: RecipeID) -> LibraryEntry? {
+        entries.first { $0.id == id }
+    }
+
+    /// Adds a recipe from its JSON text, replacing the one with the same id, on every device.
     @discardableResult
     func importRecipe(_ text: String) throws(RecipeError) -> Recipe {
         let recipe = try Recipe.parse(text)
         do {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try recipe.json().write(to: file(for: recipe), atomically: true, encoding: .utf8)
+            try store.save(id: recipe.id, text: text.trimmingCharacters(in: .whitespacesAndNewlines), at: .now)
         } catch {
             throw .invalid("Could not save the recipe: \(error.localizedDescription)")
         }
-        load()
+        show(store.recipes())
         return recipe
     }
 
-    func delete(_ recipe: Recipe) {
+    /// Deletes a recipe, on every device.
+    func delete(_ id: RecipeID) {
         do {
-            try FileManager.default.removeItem(at: file(for: recipe))
+            try store.delete(id, at: .now)
         } catch {
-            unreadable[file(for: recipe).lastPathComponent] = "Could not delete: \(error.localizedDescription)"
+            failure = "Kon het recept niet verwijderen: \(error.localizedDescription)"
         }
-        Playback.forget(recipe.id)
-        load()
+        Playback.forget(id)
+        show(store.recipes())
     }
 
-    private func file(for recipe: Recipe) -> URL {
-        folder.appending(path: "\(recipe.id).json")
+    func dismissFailure() {
+        failure = nil
     }
 
-    private func load() {
-        let keys: [URLResourceKey] = [.contentModificationDateKey]
-        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys)) ?? []
-        var loaded: [(Date, Recipe)] = []
-        var failed: [String: String] = [:]
-        for url in files where url.pathExtension == "json" {
-            do {
-                let text = try String(contentsOf: url, encoding: .utf8)
-                let date = try url.resourceValues(forKeys: Set(keys)).contentModificationDate ?? .distantPast
-                loaded.append((date, try Recipe.parse(text)))
-            } catch {
-                failed[url.lastPathComponent] = "\(error)"
+    /// Fetches what other devices did, and sends what this one did, right now.
+    func syncNow() {
+        let sync = sync
+        Task { await sync.syncNow() }
+    }
+
+    private func show(_ stored: [StoredRecipe]) {
+        let known = Dictionary(uniqueKeysWithValues: entries.map { ($0.id, $0) })
+        entries = stored.map { recipe in
+            if let entry = known[recipe.id], entry.text == recipe.text { return entry }
+            return LibraryEntry(recipe)
+        }
+    }
+
+    // XXX Remove once every device has run it: the recipes from before the store, one JSON file
+    // each, move into it.
+    private static func adoptLoose(from folder: URL, into store: RecipeStore) throws {
+        let files = FileManager.default
+        guard files.fileExists(atPath: folder.path) else { return }
+        for url in try files.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])
+        where url.pathExtension == "json" {
+            let id = url.deletingPathExtension().lastPathComponent
+            if store.recipe(id) == nil {
+                let date = try url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate ?? .now
+                try store.save(id: id, text: String(contentsOf: url, encoding: .utf8), at: date)
             }
+            try files.removeItem(at: url)
         }
-        recipes = loaded.sorted { $0.0 > $1.0 }.map(\.1)
-        unreadable = failed
+        try files.removeItem(at: folder)
     }
 }
 

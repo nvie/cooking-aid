@@ -8,10 +8,12 @@
 
 /* Begin PBXBuildFile section */
 		C0C0A1000000000000000100 /* CookingCore in Frameworks */ = {isa = PBXBuildFile; productRef = C0C0A1000000000000000200 /* CookingCore */; };
+		C0C0A1000000000000000101 /* Storage in Frameworks */ = {isa = PBXBuildFile; productRef = C0C0A1000000000000000201 /* Storage */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		C0C0A1000000000000000001 /* Cooking.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Cooking.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0C0A1000000000000000007 /* Cooking.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Cooking.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -28,6 +30,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C0C0A1000000000000000100 /* CookingCore in Frameworks */,
+				C0C0A1000000000000000101 /* Storage in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -37,6 +40,7 @@
 		C0C0A1000000000000000003 = {
 			isa = PBXGroup;
 			children = (
+				C0C0A1000000000000000007 /* Cooking.entitlements */,
 				C0C0A1000000000000000002 /* Cooking */,
 				C0C0A1000000000000000004 /* Products */,
 			);
@@ -72,6 +76,7 @@
 			name = Cooking;
 			packageProductDependencies = (
 				C0C0A1000000000000000200 /* CookingCore */,
+				C0C0A1000000000000000201 /* Storage */,
 			);
 			productName = Cooking;
 			productReference = C0C0A1000000000000000001 /* Cooking.app */;
@@ -103,6 +108,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				C0C0A1000000000000000300 /* XCLocalSwiftPackageReference "packages/CookingCore" */,
+				C0C0A1000000000000000301 /* XCLocalSwiftPackageReference "packages/Storage" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = C0C0A1000000000000000004 /* Products */;
@@ -193,12 +199,14 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon-Dev";
+				CODE_SIGN_ENTITLEMENTS = Cooking.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = PXGJ98UWB3;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Cooking Dev";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_UIBackgroundModes = "remote-notification";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -223,12 +231,14 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Cooking.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = PXGJ98UWB3;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Cooking;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_UIBackgroundModes = "remote-notification";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -277,6 +287,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = packages/CookingCore;
 		};
+		C0C0A1000000000000000301 /* XCLocalSwiftPackageReference "packages/Storage" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = packages/Storage;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -284,6 +298,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = C0C0A1000000000000000300 /* XCLocalSwiftPackageReference "packages/CookingCore" */;
 			productName = CookingCore;
+		};
+		C0C0A1000000000000000201 /* Storage */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0C0A1000000000000000301 /* XCLocalSwiftPackageReference "packages/Storage" */;
+			productName = Storage;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

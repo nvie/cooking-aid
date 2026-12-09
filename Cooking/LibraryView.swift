@@ -11,29 +11,19 @@ struct LibraryView: View {
     var body: some View {
         NavigationStack(path: $path) {
             List {
-                ForEach(library.recipes) { recipe in
-                    NavigationLink(value: recipe.id) { RecipeRow(recipe: recipe) }
+                ForEach(library.entries) { entry in
+                    row(entry)
                         .contextMenu {
-                            Button("Kopieer JSON", systemImage: "doc.on.doc") { UIPasteboard.general.string = recipe.json() }
-                            Button("Verwijder", systemImage: "trash", role: .destructive) { library.delete(recipe) }
+                            Button("Kopieer JSON", systemImage: "doc.on.doc") { UIPasteboard.general.string = entry.text }
+                            Button("Verwijder", systemImage: "trash", role: .destructive) { library.delete(entry.id) }
                         }
                 }
                 .onDelete { offsets in
-                    for i in offsets { library.delete(library.recipes[i]) }
-                }
-                if !library.unreadable.isEmpty {
-                    Section("Niet te lezen") {
-                        ForEach(library.unreadable.sorted(by: { $0.key < $1.key }), id: \.key) { file, reason in
-                            VStack(alignment: .leading) {
-                                Text(file).font(.headline)
-                                Text(reason).font(.footnote).foregroundStyle(.secondary)
-                            }
-                        }
-                    }
+                    for id in offsets.map({ library.entries[$0].id }) { library.delete(id) }
                 }
             }
             .overlay {
-                if library.recipes.isEmpty && library.unreadable.isEmpty {
+                if library.entries.isEmpty {
                     ContentUnavailableView {
                         Label("Nog geen recepten", systemImage: "fork.knife")
                     } description: {
@@ -51,8 +41,15 @@ struct LibraryView: View {
                 }
             }
             .navigationDestination(for: String.self) { id in
-                if let recipe = library.recipes.first(where: { $0.id == id }) {
-                    CookView(recipe: recipe).id(recipe)
+                if let entry = library.entry(id) {
+                    switch entry.content {
+                    case .recipe(let recipe):
+                        CookView(recipe: recipe).id(recipe)
+                    case .unreadable(let error):
+                        UnreadableRecipeScreen(entry: entry, error: error)
+                    case .needsNewerApp:
+                        ContentUnavailableView("Vraagt om een nieuwere versie van de app", systemImage: "questionmark")
+                    }
                 } else {
                     ContentUnavailableView("Recept niet gevonden", systemImage: "questionmark")
                 }
@@ -62,6 +59,27 @@ struct LibraryView: View {
             } message: {
                 Text(importError ?? "")
             }
+            .alert("Er ging iets mis", isPresented: .constant(library.failure != nil)) {
+                Button("OK") { library.dismissFailure() }
+            } message: {
+                Text(library.failure ?? "")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func row(_ entry: LibraryEntry) -> some View {
+        switch entry.content {
+        case .recipe(let recipe):
+            NavigationLink(value: entry.id) { RecipeRow(recipe: recipe) }
+        case .unreadable:
+            NavigationLink(value: entry.id) {
+                UnreadableRow(title: entry.title, systemImage: "xmark", reason: "Kan niet gelezen worden")
+            }
+        case .needsNewerApp(let version):
+            // Can't be opened at all; only deleted.
+            UnreadableRow(title: entry.title, systemImage: "questionmark",
+                          reason: "Vraagt om een nieuwere versie van de app (formaat \(version))")
         }
     }
 
@@ -98,6 +116,27 @@ private struct RecipeRow: View {
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+/// A recipe that can't be read: a cross (a bug), or a question mark (from a newer format version).
+private struct UnreadableRow: View {
+    let title: String
+    let systemImage: String
+    let reason: String
+
+    var body: some View {
+        HStack(spacing: 14) {
+            RoundedRectangle(cornerRadius: 8)
+                .fill(Color(.tertiarySystemFill))
+                .frame(width: 44, height: 44)
+                .overlay { Image(systemName: systemImage).font(.headline).foregroundStyle(.secondary) }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.headline).foregroundStyle(.secondary)
+                Text(reason).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
             }
         }
         .padding(.vertical, 4)
