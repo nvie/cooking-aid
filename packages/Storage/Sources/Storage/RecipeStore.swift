@@ -94,21 +94,21 @@ public final class RecipeStore: Sendable {
 
     /// Imports `text` as recipe `id`, replacing the one with that id.
     public func save(id: RecipeID, text: String, at date: Date) throws {
-        try change(id) { old in
-            StoredRecipe(id: id, text: text, changedAt: date, deleted: false, revision: UUID().uuidString,
-                         systemFields: old?.systemFields, unsent: true)
+        try edit { recipes in
+            recipes[id] = StoredRecipe(id: id, text: text, changedAt: date, deleted: false, revision: UUID().uuidString,
+                                       systemFields: recipes[id]?.systemFields, unsent: true)
         }
     }
 
     /// Deletes recipe `id`, on every device.
     public func delete(_ id: RecipeID, at date: Date) throws {
-        try change(id) { old in
-            guard var recipe = old else { return nil }
+        try edit { recipes in
+            guard var recipe = recipes[id] else { return }
             recipe.deleted = true
             recipe.changedAt = date
             recipe.revision = UUID().uuidString
             recipe.unsent = true
-            return recipe
+            recipes[id] = recipe
         }
     }
 
@@ -126,64 +126,56 @@ public final class RecipeStore: Sendable {
 
     /// Merges in the server's version (rules 1 to 3). Returns whether to send this device's again.
     func merge(_ remote: RemoteRecipe) throws -> Bool {
-        var sendAgain = false
-        try change(remote.id) { local in
-            guard var local, local.unsent, local.revision != remote.revision, local.changedAt > remote.changedAt else {
-                return StoredRecipe(adopting: remote)
+        try edit { recipes in
+            if let local = recipes[remote.id], local.unsent, local.revision != remote.revision,
+               local.changedAt > remote.changedAt {
+                recipes[remote.id]?.systemFields = remote.systemFields
+                return true
             }
-            local.systemFields = remote.systemFields
-            sendAgain = true
-            return local
+            recipes[remote.id] = StoredRecipe(adopting: remote)
+            return false
         }
-        return sendAgain
     }
 
     /// The server saved `saved`. Returns whether to send again: changed here meanwhile.
     func markSaved(_ saved: RemoteRecipe) throws -> Bool {
-        var sendAgain = false
-        try change(saved.id) { local in
-            guard var local else { return nil }
+        try edit { recipes in
+            guard var local = recipes[saved.id] else { return false }
             local.systemFields = saved.systemFields
-            if local.revision == saved.revision { local.unsent = false } else { sendAgain = local.unsent }
-            return local
+            let isThisChange = local.revision == saved.revision
+            if isThisChange { local.unsent = false }
+            recipes[saved.id] = local
+            return !isThisChange && local.unsent
         }
-        return sendAgain
     }
 
     /// The server no longer has recipe `id` at all (rule 4). Returns whether to send it again.
     func applyServerDeletion(of id: RecipeID) throws -> Bool {
-        var sendAgain = false
-        try change(id) { local in
-            guard var local, local.unsent else { return nil }
-            local.systemFields = nil
-            sendAgain = true
-            return local
+        try edit { recipes in
+            guard recipes[id]?.unsent == true else {
+                recipes[id] = nil
+                return false
+            }
+            recipes[id]?.systemFields = nil
+            return true
         }
-        return sendAgain
     }
 
     /// Forgets the server's record of recipe `id`, so it's sent as a new one.
     func forgetServer(for id: RecipeID) throws {
-        try change(id) { local in
-            guard var local else { return nil }
-            local.systemFields = nil
-            return local
-        }
+        try edit { $0[id]?.systemFields = nil }
     }
 
     /// Every recipe here, tombstones too, to be sent to an account that may never have seen them
     /// (rule 5). Returns their ids.
     func prepareForFullUpload() throws -> [RecipeID] {
-        let ids = state.withLock { Array($0.recipes.keys) }
-        for id in ids {
-            try change(id) { local in
-                guard var local else { return nil }
-                local.systemFields = nil
-                local.unsent = true
-                return local
+        try edit { recipes in
+            for id in recipes.ids {
+                recipes[id]?.systemFields = nil
+                recipes[id]?.unsent = true
             }
+            return recipes.ids
         }
-        return ids
     }
 
     func loadSyncState() throws -> Data? {
@@ -197,22 +189,43 @@ public final class RecipeStore: Sendable {
 
     // MARK: - Files
 
-    /// Replaces recipe `id` by what `transform` makes of it (nil: removed), on disk first, then
-    /// tells the watchers.
-    private func change(_ id: RecipeID, _ transform: (StoredRecipe?) throws -> StoredRecipe?) throws {
-        try state.withLock { state in
-            let old = state.recipes[id]
-            let new = try transform(old)
-            guard new != old else { return }
-            let file = folder.appending(path: "\(id).\(Self.fileExtension)")
-            if let new {
-                try JSONEncoder().encode(new).write(to: file, options: .atomic)
-            } else {
-                try FileManager.default.removeItem(at: file)
+    /// The recipes as `edit` hands them out, noting which ones change.
+    private struct Edit {
+        private(set) var recipes: [RecipeID: StoredRecipe]
+        private(set) var changed: Set<RecipeID> = []
+
+        var ids: [RecipeID] { Array(recipes.keys) }
+
+        /// nil: none, or removed.
+        subscript(id: RecipeID) -> StoredRecipe? {
+            get { recipes[id] }
+            set {
+                guard newValue != recipes[id] else { return }
+                recipes[id] = newValue
+                changed.insert(id)
             }
-            state.recipes[id] = new
+        }
+    }
+
+    /// Changes recipes all at once: under one lock, the changed ones written to disk first, then the
+    /// watchers told once.
+    private func edit<T: Sendable>(_ body: (inout Edit) throws -> T) throws -> T {
+        try state.withLock { state in
+            var edit = Edit(recipes: state.recipes)
+            let result = try body(&edit)
+            guard !edit.changed.isEmpty else { return result }
+            for id in edit.changed {
+                let file = folder.appending(path: "\(id).\(Self.fileExtension)")
+                if let recipe = edit[id] {
+                    try JSONEncoder().encode(recipe).write(to: file, options: .atomic)
+                } else {
+                    try FileManager.default.removeItem(at: file)
+                }
+            }
+            state.recipes = edit.recipes
             let live = Self.live(state.recipes)
             for watcher in state.watchers.values { watcher.yield(live) }
+            return result
         }
     }
 
