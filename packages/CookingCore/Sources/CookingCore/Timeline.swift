@@ -115,8 +115,6 @@ public struct Station: Equatable, Sendable {
     public var upcoming: [Step]
     public var done: [Step]
 
-    /// Nothing on it now, but something later.
-    public var isWaiting: Bool { current == nil && !upcoming.isEmpty }
     /// Nothing on it now or later.
     public var isDone: Bool { current == nil && upcoming.isEmpty }
 }

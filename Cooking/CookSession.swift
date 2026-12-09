@@ -68,9 +68,6 @@ final class CookSession {
         change { $0.seek(to: seconds, at: now, total: total) }
     }
 
-    func skip(_ seconds: TimeInterval) { seek(to: elapsed + seconds) }
-    func reset() { change { $0.reset() } }
-
     private func change(_ edit: (inout Playback) -> Void) {
         now = .now
         edit(&playback)

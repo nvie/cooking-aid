@@ -97,7 +97,6 @@ private let recipe = Recipe(
 
     let waiting = recipe.station(pan, at: 30)
     #expect(waiting.current == nil)
-    #expect(waiting.isWaiting)
     #expect(waiting.upcoming.map(\.title) == ["Opwarmen", "Bakken"])
 
     let done = recipe.station(pan, at: 580)
