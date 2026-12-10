@@ -170,7 +170,7 @@ private struct StepBar: View {
     private var durationLabel: some View {
         ViewThatFits(in: .horizontal) {
             ForEach(durationSpellings(step.durationSeconds), id: \.self) {
-                Text($0).padding(.horizontal, 2)
+                Text($0).padding(.horizontal, 1)
             }
             Color.clear
         }
