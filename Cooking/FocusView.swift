@@ -257,13 +257,10 @@ private struct NextItem: View {
         let soon = step.startsSoon(at: e)
         Button { session.jump(to: step) } label: {
             HStack(spacing: 14) {
-                // Only what's still to come counts down; the rest would only make it busier.
+                // Only what's still to come says when; the rest would only make it busier.
                 if isCard && step.phase(at: e) == .upcoming {
-                    Text(clock(step.startsIn(at: e)))
-                        .timer(size: 24)
-                        .foregroundStyle(soon ? color : .secondary)
+                    startBadge(step.startsIn(at: e), soon: soon)
                         .pulsing(soon)
-                        .frame(width: 72, alignment: .leading)
                 }
                 VStack(alignment: .leading, spacing: 3) {
                     Text(step.title)
@@ -291,6 +288,25 @@ private struct NextItem: View {
             .geometryGroup()
         }
         .buttonStyle(.plain)
+    }
+
+    /// When it starts: roughly, in minutes, so as not to draw the eye, and counting down only in the
+    /// last minute. Every badge is as wide as the next, so the titles line up.
+    private func startBadge(_ seconds: TimeInterval, soon: Bool) -> some View {
+        let colors = session.recipe.colors
+        return VStack(spacing: 0) {
+            Text("over").font(.caption)
+            Text(seconds > 60 ? "\(Int((seconds / 60).rounded())) min" : clock(seconds))
+                .font(.headline.monospacedDigit())
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .contentTransition(.identity)
+        }
+        .foregroundStyle(soon ? colors.color(step.kind.tone) : .secondary)
+        .padding(.horizontal, 4)
+        .padding(.vertical, 7)
+        .frame(width: 72)
+        .background(soon ? colors.tint(step.kind.tone) : Color(.quaternarySystemFill), in: .rect(cornerRadius: 12))
     }
 }
 
