@@ -63,6 +63,14 @@ extension View {
     }
 }
 
+extension Playback {
+    /// When it'll be ready, or that it's paused.
+    func status(total: TimeInterval) -> String {
+        guard let finishes = finishes(total: total) else { return "Gepauzeerd" }
+        return "Klaar om \(finishes.formatted(date: .omitted, time: .shortened))"
+    }
+}
+
 /// `m:ss`, the way the clock and the step times read.
 func clock(_ seconds: TimeInterval) -> String {
     let s = max(0, Int(seconds.rounded()))

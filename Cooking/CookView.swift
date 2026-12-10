@@ -88,7 +88,6 @@ struct CookMetrics {
 struct CookView: View {
     @State private var session: CookSession
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dismiss) private var dismiss
     @State private var panel: Panel?
     @State private var size = CGSize.zero
@@ -96,8 +95,8 @@ struct CookView: View {
 
     private enum Panel { case ingredients, steps }
 
-    init(recipe: Recipe) {
-        _session = State(initialValue: CookSession(recipe: recipe))
+    init(recipe: Recipe, kitchen: Kitchen) {
+        _session = State(initialValue: CookSession(recipe: recipe, kitchen: kitchen))
     }
 
     private var recipe: Recipe { session.recipe }
@@ -123,11 +122,6 @@ struct CookView: View {
         .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
         // The header has its own back button.
         .toolbar(.hidden, for: .navigationBar)
-        .onAppear { session.start() }
-        .onDisappear { session.stop() }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { session.start() } else { session.stop() }
-        }
     }
 
     // MARK: Header
@@ -183,9 +177,7 @@ struct CookView: View {
         let e = session.elapsed
         if e >= session.total { return "Eet smakelijk" }
         if e == 0 && !session.isRunning { return recipe.setup.isEmpty ? recipe.subtitle : recipe.setup }
-        return session.isRunning
-            ? "Klaar om \(session.now.addingTimeInterval(session.total - e).formatted(date: .omitted, time: .shortened))"
-            : "Gepauzeerd"
+        return session.playback.status(total: session.total)
     }
 
     /// As wide as the longest time it shows, so nothing next to it moves as the clock runs.
@@ -277,9 +269,13 @@ extension Animation {
 private struct PlayButton: View {
     let session: CookSession
     let size: CGFloat
+    /// Whether it asks before ending the recipe that's running.
+    @State private var asks = false
 
     var body: some View {
-        Button(action: session.togglePlay) {
+        Button {
+            if session.other != nil { asks = true } else { session.togglePlay() }
+        } label: {
             Image(systemName: session.isRunning ? "pause.fill" : "play.fill")
                 .font(.system(size: size * 0.36, weight: .bold))
                 .foregroundStyle(.white)
@@ -288,6 +284,12 @@ private struct PlayButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(session.isRunning ? "Pauze" : "Start")
+        .confirmationDialog("Stoppen met het andere recept?", isPresented: $asks, titleVisibility: .visible, presenting: session.other) { _ in
+            Button("Stop, en start dit recept", role: .destructive, action: session.togglePlay)
+            Button("Annuleer", role: .cancel) {}
+        } message: { other in
+            Text("De timer van \(other.title) loopt nog.")
+        }
     }
 }
 

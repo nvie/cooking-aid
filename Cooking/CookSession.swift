@@ -1,7 +1,6 @@
 import CookingCore
 import Foundation
 import Observation
-import UIKit
 
 /// A move of the clock by hand.
 struct ClockMove: Equatable {
@@ -12,51 +11,38 @@ struct ClockMove: Equatable {
     let kind: Kind
 }
 
-/// A recipe being cooked: its clock, stored as it changes, with a beep at every step start.
+/// A recipe on the cook screen. Pressing play cooks it (`Kitchen`); until then, moving its clock is
+/// just looking around, forgotten when the screen closes.
 @Observable
 final class CookSession {
     let recipe: Recipe
-    private(set) var playback: Playback
-    /// The moment everything on screen is drawn for. Ticks four times a second.
-    private(set) var now = Date()
     /// The last time the clock was moved by hand. The page follows it back to what comes next, and
     /// the clock counts through a jump.
     private(set) var lastMove: ClockMove?
 
-    @ObservationIgnored private var lastElapsed: TimeInterval
-    @ObservationIgnored private let beeper = Beeper()
-    @ObservationIgnored private var ticker: Task<Void, Never>?
+    private let kitchen: Kitchen
+    /// The clock while the recipe isn't being cooked.
+    private var preview = Playback()
 
-    init(recipe: Recipe) {
+    init(recipe: Recipe, kitchen: Kitchen) {
         self.recipe = recipe
-        let stored = Playback.stored(for: recipe.id)
-        playback = stored
-        lastElapsed = stored.elapsed(at: .now, total: recipe.totalSeconds)
+        self.kitchen = kitchen
     }
 
+    var playback: Playback {
+        kitchen.playback(of: recipe) ?? (preview.isStale(at: kitchen.now) ? Playback() : preview)
+    }
     var total: TimeInterval { recipe.totalSeconds }
-    /// In whole seconds, so every time on screen changes at the same instant.
-    var elapsed: TimeInterval { playback.elapsed(at: now, total: total).rounded(.down) }
+    var elapsed: TimeInterval { kitchen.elapsed(playback, in: recipe) }
     var isRunning: Bool { playback.isRunning }
 
-    func start() {
-        guard ticker == nil else { return }
-        ticker = Task { [weak self] in
-            while !Task.isCancelled {
-                self?.tick()
-                try? await Task.sleep(for: .milliseconds(250))
-            }
-        }
-        keepScreenOn()
+    /// The other recipe whose clock is running: pressing play here ends that.
+    var other: Recipe? {
+        kitchen.running.flatMap { $0.id == recipe.id ? nil : $0 }
     }
 
-    func stop() {
-        ticker?.cancel()
-        ticker = nil
-        UIApplication.shared.isIdleTimerDisabled = false
-    }
+    func togglePlay() { change { $0.toggle(at: .now, total: total) } }
 
-    func togglePlay() { change { $0.toggle(at: now, total: total) } }
     /// Moves the clock, as dragging the playhead does.
     func seek(to seconds: TimeInterval) { move(to: seconds, .drag) }
 
@@ -65,31 +51,16 @@ final class CookSession {
 
     private func move(to seconds: TimeInterval, _ kind: ClockMove.Kind) {
         lastMove = ClockMove(id: (lastMove?.id ?? 0) + 1, kind: kind)
-        change { $0.seek(to: seconds, at: now, total: total) }
+        change { $0.seek(to: seconds, at: .now, total: total) }
     }
 
     private func change(_ edit: (inout Playback) -> Void) {
-        now = .now
+        var playback = playback
         edit(&playback)
-        lastElapsed = elapsed
-        playback.store(for: recipe.id)
-        keepScreenOn()
-    }
-
-    private func tick() {
-        now = .now
-        if playback.stopIfFinished(at: now, total: total) {
-            playback.store(for: recipe.id)
-            beeper.beep()
-            keepScreenOn()
+        if playback.isRunning || kitchen.playback(of: recipe) != nil {
+            kitchen.cook(recipe, playback)
+        } else {
+            preview = playback
         }
-        let e = elapsed
-        if playback.isRunning, recipe.stepStarts(after: lastElapsed, upTo: e) { beeper.beep() }
-        lastElapsed = e
-    }
-
-    /// The screen stays on while the clock runs, like a kitchen timer.
-    private func keepScreenOn() {
-        UIApplication.shared.isIdleTimerDisabled = playback.isRunning
     }
 }

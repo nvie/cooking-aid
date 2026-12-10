@@ -4,10 +4,23 @@ import UIKit
 @main
 struct CookingApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @Environment(\.scenePhase) private var scenePhase
+    /// The user's recipes and the one being cooked, shared by every window; or why the recipes
+    /// couldn't be opened.
+    @State private var kitchen = Result { Kitchen(library: try RecipeLibrary()) }
 
     var body: some Scene {
         WindowGroup {
-            Root()
+            Root(kitchen: kitchen)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard let kitchen = try? kitchen.get() else { return }
+            if phase == .active {
+                kitchen.start()
+                kitchen.library.syncNow()
+            } else {
+                kitchen.stop()
+            }
         }
     }
 }
@@ -22,18 +35,14 @@ private final class AppDelegate: NSObject, UIApplicationDelegate {
 
 /// The recipe list, once the user's recipes are open.
 private struct Root: View {
-    @Environment(\.scenePhase) private var scenePhase
-    /// The user's recipes, or why they couldn't be opened.
-    @State private var library = Result { try RecipeLibrary() }
+    let kitchen: Result<Kitchen, any Error>
 
     var body: some View {
-        switch library {
-        case .success(let library):
+        switch kitchen {
+        case .success(let kitchen):
             LibraryView()
-                .environment(library)
-                .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { library.syncNow() }
-                }
+                .environment(kitchen.library)
+                .environment(kitchen)
         case .failure(let error):
             ContentUnavailableView {
                 Label("Kan de recepten niet openen", systemImage: "exclamationmark.triangle")
