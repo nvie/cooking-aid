@@ -1,7 +1,7 @@
 import Foundation
 
 /// Where the playhead of a recipe is: running from a moment in wall-clock time, or paused.
-/// Kept per recipe, so the clock survives closing the app mid-recipe.
+/// Stored while a recipe is being cooked, so its clock survives closing the app.
 public struct Playback: Codable, Equatable, Sendable {
     public private(set) var isRunning: Bool
     /// When the clock last started, if running.
