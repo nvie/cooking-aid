@@ -36,20 +36,8 @@ struct CookMetrics {
     var footer: EdgeInsets
     var timelineRow: CGFloat
     var timelineLabel: CGFloat
-    // What's going on.
+    // What's going on (its panes: `StepMetrics`).
     var paneGap: CGFloat
-    /// The height a step's pane takes at full size. With less room each (several steps at once),
-    /// panes scale down to fit. An iPhone's page scrolls, so there they always get it.
-    var stepPaneHeight: CGFloat
-    var stepPadding: EdgeInsets
-    var stepSpacing: CGFloat
-    var stepLabel: Font
-    var stepTitle: CGFloat
-    var stepTitleTracking: CGFloat
-    var stepDetail: Font
-    var countdown: CGFloat
-    var countdownTracking: CGFloat
-    var progressBar: CGFloat
     var finished: CGFloat
     /// How many of the steps to come show as cards, and after those, as rows.
     var cardCount: Int
@@ -59,15 +47,11 @@ struct CookMetrics {
         gap: 24, page: EdgeInsets(top: 12, leading: 28, bottom: 20, trailing: 28), title: .title3.weight(.bold),
         clock: 40, clockTotal: 17, cornerRadius: 28,
         playButton: 76, footer: EdgeInsets(top: 22, leading: 28, bottom: 22, trailing: 28), timelineRow: 26, timelineLabel: 118,
-        paneGap: 20, stepPaneHeight: 250, stepPadding: EdgeInsets(top: 20, leading: 32, bottom: 28, trailing: 32), stepSpacing: 24,
-        stepLabel: .subheadline.weight(.bold), stepTitle: 52, stepTitleTracking: -1.5, stepDetail: .title3,
-        countdown: 100, countdownTracking: -2, progressBar: 10, finished: 64, cardCount: 2, laterCount: 3
+        paneGap: 20, finished: 64, cardCount: 2, laterCount: 3
     )
 
     static let portrait: CookMetrics = {
         var metrics = CookMetrics.landscape
-        metrics.stepTitle = 46
-        metrics.countdown = 88
         metrics.cardCount = 3
         metrics.laterCount = 0
         return metrics
@@ -77,9 +61,7 @@ struct CookMetrics {
         gap: 14, page: EdgeInsets(top: 4, leading: 14, bottom: 6, trailing: 14), title: .headline,
         clock: 30, clockTotal: 14, cornerRadius: 22,
         playButton: 56, footer: EdgeInsets(top: 14, leading: 14, bottom: 14, trailing: 14), timelineRow: 20, timelineLabel: 20,
-        paneGap: 14, stepPaneHeight: 140, stepPadding: EdgeInsets(top: 16, leading: 18, bottom: 16, trailing: 18), stepSpacing: 12,
-        stepLabel: .caption.weight(.bold), stepTitle: 26, stepTitleTracking: -0.5, stepDetail: .body,
-        countdown: 44, countdownTracking: -0.5, progressBar: 6, finished: 34, cardCount: 2, laterCount: 2
+        paneGap: 14, finished: 34, cardCount: 2, laterCount: 2
     )
 }
 
