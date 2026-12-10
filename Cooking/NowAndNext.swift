@@ -2,7 +2,7 @@ import CookingCore
 import SwiftUI
 
 /// The steps going on right now, large, each with its countdown; and what comes next.
-struct FocusView: View {
+struct NowAndNext: View {
     let session: CookSession
     let layout: CookLayout
 

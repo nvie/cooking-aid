@@ -110,7 +110,7 @@ struct CookView: View {
     var body: some View {
         VStack(spacing: metrics.gap) {
             header
-            FocusView(session: session, layout: layout)
+            NowAndNext(session: session, layout: layout)
                 // Exactly the room between header and footer, whatever is in it: never pushes them aside.
                 .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
                 .clipped()
