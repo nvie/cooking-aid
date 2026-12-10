@@ -46,7 +46,7 @@ struct FocusView: View {
             GeometryReader { geo in
                 let count = CGFloat(max(1, now.count))
                 let each = (geo.size.height - metrics.paneGap * (count - 1)) / count
-                panes(now, size: CGSize(width: geo.size.width, height: max(0, each)))
+                panes(now, size: CGSize(width: max(1, geo.size.width), height: max(1, each)))
             }
         }
     }
@@ -92,12 +92,10 @@ private struct StepPane: View {
     let recipe: Recipe
     let elapsed: TimeInterval
     let metrics: CookMetrics
-    /// The room it has, or nil to take what it needs.
+    /// The room it has, or nil to take what it needs (on an iPhone, where cards are as wide as panes).
     let size: CGSize?
 
     private var color: Color { recipe.colors.color(step.kind.tone) }
-    /// Below 1 when the pane has less room than at full size.
-    private var scale: CGFloat { size.map { min(1, $0.height / metrics.stepPaneHeight) } ?? 1 }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -105,51 +103,57 @@ private struct StepPane: View {
                 .scaleEffect(x: step.progress(at: elapsed), anchor: .leading)
                 .frame(height: metrics.progressBar)
             if let size {
-                // Laid out for its full size and shrunk along while growing out of its card, so its
-                // text doesn't wrap differently on the way.
+                // Always laid out with the room it needs, then scaled to the room it has: less when
+                // several steps run at once, and while growing out of its card. So its text doesn't
+                // wrap differently on the way.
                 GeometryReader { geo in
+                    let scale = min(1, size.height / metrics.stepPaneHeight)
+                    let width = size.width / scale, height = max(0, size.height - metrics.progressBar) / scale
                     content
-                        .frame(width: size.width, height: max(0, size.height - metrics.progressBar), alignment: .topLeading)
-                        .scaleEffect(size.width > 0 ? geo.size.width / size.width : 1, anchor: .topLeading)
+                        .frame(width: width, height: height, alignment: .topLeading)
+                        .scaleEffect(geo.size.width / width, anchor: .topLeading)
                 }
             } else {
+                // As tall as its text, cut off while growing out of its card.
                 content
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(minHeight: 0, alignment: .top)
             }
         }
         .pane(cornerRadius: metrics.cornerRadius, dashed: step.kind.isWarmUp ? color : nil)
     }
 
     private var content: some View {
-        HStack(alignment: .top, spacing: metrics.stepSpacing * scale) {
-            VStack(alignment: .leading, spacing: metrics.stepSpacing / 2 * scale) {
+        HStack(alignment: .top, spacing: metrics.stepSpacing) {
+            VStack(alignment: .leading, spacing: metrics.stepSpacing / 2) {
                 Text("\(recipe.laneName(of: step).uppercased()) · \(step.kind.isWarmUp ? "OPWARMEN" : "NU")")
                     .font(metrics.stepLabel)
                     .tracking(1.2)
                     .foregroundStyle(color)
                 Text(step.title)
-                    .font(.system(size: metrics.stepTitle * scale, weight: .bold))
+                    .font(.system(size: metrics.stepTitle, weight: .bold))
                     .tracking(metrics.stepTitleTracking)
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
+                    .layoutPriority(1)
                 if !step.detail.isEmpty {
                     Text(step.detail)
                         .font(metrics.stepDetail)
                         .foregroundStyle(.secondary)
-                        .lineLimit(scale < 1 ? 1 : nil)
                 }
             }
             Spacer(minLength: 0)
             VStack(alignment: .trailing, spacing: 0) {
                 Text("nog").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                 Text(clock(step.remaining(at: elapsed)))
-                    .timer(size: metrics.countdown * scale)
-                    .tracking(metrics.countdownTracking * scale)
+                    .timer(size: metrics.countdown)
+                    .tracking(metrics.countdownTracking)
                     .foregroundStyle(color)
                     .pulsing(step.endsSoon(at: elapsed))
             }
             .fixedSize()
         }
-        .padding(metrics.stepPadding.scaled(by: scale))
+        .padding(metrics.stepPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
@@ -374,11 +378,5 @@ private extension View {
             .onChange(of: move) {
                 withAnimation(.clock) { proxy.scrollTo(target, anchor: edge) }
             }
-    }
-}
-
-extension EdgeInsets {
-    func scaled(by factor: CGFloat) -> EdgeInsets {
-        EdgeInsets(top: top * factor, leading: leading * factor, bottom: bottom * factor, trailing: trailing * factor)
     }
 }
