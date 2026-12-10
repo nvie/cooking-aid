@@ -164,7 +164,7 @@ private struct NextSteps: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     if !done.isEmpty {
-                        SectionLabel("Eerder").padding(.leading, 4)
+                        SectionLabel("Klaar").padding(.leading, 4)
                         ForEach(done, id: \.self) { NextRow(session: session, step: $0) }
                     }
                     if !now.isEmpty {
