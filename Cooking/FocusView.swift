@@ -169,28 +169,26 @@ private struct NextSteps: View {
 
     var body: some View {
         let e = session.elapsed
-        let done = session.recipe.orderedSteps.filter { $0.phase(at: e) == .done }
-        let now = session.recipe.orderedSteps.filter { $0.phase(at: e) == .now }
+        let earlier = [("Klaar", StepPhase.done), ("Nu", .now)].compactMap { label, phase in
+            let steps = session.recipe.orderedSteps.filter { $0.phase(at: e) == phase }
+            return steps.isEmpty ? nil : StepGroup(label: label, steps: steps)
+        }
         let upcoming = session.recipe.upcomingSteps(after: e)
         switch layout {
-        case .landscape: column(done: done, now: now, upcoming: upcoming)
-        case .portrait: strip(done: done, now: now, upcoming: upcoming)
+        case .landscape: column(earlier: earlier, upcoming: upcoming)
+        case .portrait: strip(earlier: earlier, upcoming: upcoming)
         case .phone: next(upcoming)
         }
     }
 
     /// Done, now and next, top to bottom, resting on next.
-    private func column(done: [Step], now: [Step], upcoming: [Step]) -> some View {
+    private func column(earlier: [StepGroup], upcoming: [Step]) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    if !done.isEmpty {
-                        SectionLabel("Klaar").padding(.leading, 4)
-                        ForEach(done, id: \.self) { NextItem(session: session, step: $0, isCard: false).transition(.late) }
-                    }
-                    if !now.isEmpty {
-                        SectionLabel("Nu").padding(.leading, 4)
-                        ForEach(now, id: \.self) { NextItem(session: session, step: $0, isCard: false).transition(.late) }
+                    ForEach(earlier) { group in
+                        SectionLabel(group.label).padding(.leading, 4)
+                        ForEach(group.steps) { NextItem(session: session, step: $0, isCard: false).transition(.late) }
                     }
                     // Exactly the panel's height and last, so the panel rests on it: the earlier
                     // steps are above, out of view until scrolled to.
@@ -205,18 +203,13 @@ private struct NextSteps: View {
     }
 
     /// Done, now and next, left to right, three cards wide, resting on next.
-    private func strip(done: [Step], now: [Step], upcoming: [Step]) -> some View {
+    private func strip(earlier: [StepGroup], upcoming: [Step]) -> some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 14) {
-                    if !done.isEmpty {
-                        stripSection("Klaar") {
-                            ForEach(done, id: \.self) { stripCard($0).transition(.late) }
-                        }
-                    }
-                    if !now.isEmpty {
-                        stripSection("Nu") {
-                            ForEach(now, id: \.self) { stripCard($0).transition(.late) }
+                    ForEach(earlier) { group in
+                        stripSection(group.label) {
+                            ForEach(group.steps) { stripCard($0).transition(.late) }
                         }
                     }
                     // Exactly the strip's width and last, so the strip rests on it.
@@ -263,6 +256,14 @@ private struct NextSteps: View {
             }
         }
     }
+}
+
+/// Steps that started already, under a label.
+private struct StepGroup: Identifiable {
+    let label: String
+    let steps: [Step]
+
+    var id: String { label }
 }
 
 /// A step to jump to, as a card or as a row.
