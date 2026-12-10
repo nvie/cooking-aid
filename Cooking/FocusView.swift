@@ -90,10 +90,9 @@ private struct StepPane: View {
     var body: some View {
         let color = recipe.colors.color(step.kind.tone)
         VStack(spacing: 0) {
-            GeometryReader { geo in
-                Rectangle().fill(color).frame(width: geo.size.width * step.progress(at: elapsed))
-            }
-            .frame(height: metrics.progressBar)
+            Rectangle().fill(color)
+                .scaleEffect(x: step.progress(at: elapsed), anchor: .leading)
+                .frame(height: metrics.progressBar)
             HStack(alignment: .top, spacing: metrics.stepSpacing * scale) {
                 VStack(alignment: .leading, spacing: metrics.stepSpacing / 2 * scale) {
                     Text("\(recipe.laneName(of: step).uppercased()) · \(step.kind.isWarmUp ? "OPWARMEN" : "NU")")
