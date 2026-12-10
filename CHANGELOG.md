@@ -16,12 +16,10 @@ that earlier builds can't read.
   needs a newer app with a question mark, instead of disappearing.
 - Press play and a red line runs across the timeline. Drag it to go anywhere
   in the recipe: it snaps to where steps start and end.
-- Focus shows what to do now, large, with a countdown per step, and what
-  comes next. Tap a step to go there; the clock counts through to it.
+- See what to do now, large, with a countdown per step, and what comes
+  next. Tap a step to go there; the clock counts through to it.
 - On an iPad on its side, scroll up past Hierna to see what's on now (Nu) and
   what's done (Klaar). Moving the clock brings you back to Hierna.
-- Stations shows every pan, pot and board side by side, each with what's on it
-  and what's next.
 - All timers tick at the same moment, a beep sounds at every step's start, and
   the screen stays on while you cook.
 - Ingredients and notes, and every step in order, are a tap away.

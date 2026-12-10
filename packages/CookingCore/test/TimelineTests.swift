@@ -97,21 +97,6 @@ private let recipe = Recipe(
     #expect(recipe.stepStarts(after: 100, upTo: 200))
 }
 
-@Test func aStationIsBusyWaitingOrDone() {
-    let busy = recipe.station(board, at: 30)
-    #expect(busy.current?.title == "Snijden")
-    #expect(busy.upcoming.map(\.title) == ["Raspen", "Serveren"])
-    #expect(busy.done == [])
-
-    let waiting = recipe.station(pan, at: 30)
-    #expect(waiting.current == nil)
-    #expect(waiting.upcoming.map(\.title) == ["Opwarmen", "Bakken"])
-
-    let done = recipe.station(pan, at: 580)
-    #expect(done.isDone)
-    #expect(done.done.map(\.title) == ["Opwarmen", "Bakken"])
-}
-
 @Test func scrubbingSnapsToStartsAndEnds() {
     #expect(recipe.snapPoints.map(\.seconds) == [0, 60, 120, 180, 570, 600])
     #expect(recipe.snap(65, within: 10)?.seconds == 60)

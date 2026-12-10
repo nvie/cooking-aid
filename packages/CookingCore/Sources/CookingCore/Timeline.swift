@@ -72,19 +72,6 @@ extension Recipe {
         steps.contains { from < $0.startSeconds && $0.startSeconds <= to }
     }
 
-    /// What lane `lane` is doing at this moment.
-    public func station(_ lane: Lane, at seconds: TimeInterval) -> Station {
-        var station = Station(lane: lane, current: nil, upcoming: [], done: [])
-        for step in orderedSteps where step.lane == lane.id {
-            switch step.phase(at: seconds) {
-            case .upcoming: station.upcoming.append(step)
-            case .now: station.current = step
-            case .done: station.done.append(step)
-            }
-        }
-        return station
-    }
-
     /// Every moment a step starts or ends, in order: where scrubbing snaps to.
     public var snapPoints: [SnapPoint] {
         let ordered = orderedSteps
@@ -111,18 +98,6 @@ public struct SnapPoint: Equatable, Sendable {
     public var seconds: TimeInterval
     public var starting: [Step]
     public var ending: [Step]
-}
-
-/// A lane at one moment: the step on it, if any, and the ones still to come and already done.
-public struct Station: Equatable, Sendable {
-    public var lane: Lane
-    public var current: Step?
-    /// Soonest first.
-    public var upcoming: [Step]
-    public var done: [Step]
-
-    /// Nothing on it now or later.
-    public var isDone: Bool { current == nil && upcoming.isEmpty }
 }
 
 /// The timeline's axis.
