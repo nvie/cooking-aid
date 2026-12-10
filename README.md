@@ -16,8 +16,9 @@ A recipe's `version` is its format (`Recipe.formatVersion`, `packages/CookingCor
 ### Shipping a TestFlight build
 
 1. Raise `Recipe.lastTestFlightVersion` to `Recipe.formatVersion` (and CookingCore's `RecipeTests`), and add the build to the table below.
-2. If the format version changed since the last build, update every device together: the last build can't read the new recipes.
-3. Commit, archive and upload that commit (clean working tree), then tag it.
+2. If the format version changed since the last build, update every device together: the last build can't read the new recipes. Its changelog says so to testers.
+3. Move the changelog's "Unreleased" under the build's heading ([`CHANGELOG.md`](CHANGELOG.md)).
+4. Commit, archive and upload that commit (clean working tree), then tag it.
 
 | Build | Date | Format version |
 | ----- | ---- | -------------- |
