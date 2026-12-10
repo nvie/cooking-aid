@@ -24,6 +24,9 @@ that earlier builds can't read.
 - See what to do now, large, with a countdown per step, and what comes
   next. Tap a step to go there: its card grows to full size, and the clock
   counts through to it.
+- On an iPad, the instructions stay easy to read from a distance, however many
+  steps are going on at once.
+- An icon on each step shows where it happens, like the oven or a pan.
 - The next steps say in how many minutes they start, and only count down in
   the last minute.
 - On an iPad, scroll back past Hierna to see what's on now (Nu) and what's done
