@@ -1,16 +1,11 @@
 import CookingCore
 import SwiftUI
 
-/// How the cook screen shows what's going on: the running steps large, or one column per lane.
-enum CookMode: String {
-    case focus, stations
-}
-
 /// The screen's shape, from the room it gets.
 enum CookLayout {
     /// An iPad on its side: everything side by side.
     case landscape
-    /// An iPad upright: the header on two rows, the panes stacked.
+    /// An iPad upright: the panes above what comes next.
     case portrait
     /// An iPhone, or an iPad window as narrow as one: the page scrolls above a fixed timeline.
     case phone
@@ -40,7 +35,8 @@ struct CookMetrics {
     var playButton: CGFloat
     var footer: EdgeInsets
     var timelineRow: CGFloat
-    // Focus.
+    var timelineLabel: CGFloat
+    // What's going on.
     var paneGap: CGFloat
     /// The height a step's pane takes at full size. With less room each (several steps at once),
     /// panes scale down to fit. An iPhone's page scrolls, so there they always get it.
@@ -55,63 +51,45 @@ struct CookMetrics {
     var countdownTracking: CGFloat
     var progressBar: CGFloat
     var finished: CGFloat
-    // Stations.
-    var stationGap: CGFloat
-    var stationPadding: CGFloat
-    var stationSpacing: CGFloat
-    var stationCornerRadius: CGFloat
-    var ring: CGFloat
-    var stationTitle: CGFloat
-    var stationDetail: Font
-    var stationDetailLines: Int
-    var startsIn: CGFloat
-    var stationNext: Font
-    var stationDone: CGFloat
+    /// How many of the steps to come show as cards, and after those, as rows.
+    var cardCount: Int
     var laterCount: Int
-    var later: Font
 
     static let landscape = CookMetrics(
         gap: 24, page: EdgeInsets(top: 12, leading: 28, bottom: 20, trailing: 28), title: .title3.weight(.bold),
         clock: 40, clockTotal: 17, cornerRadius: 28,
-        playButton: 76, footer: EdgeInsets(top: 22, leading: 28, bottom: 22, trailing: 28), timelineRow: 26,
+        playButton: 76, footer: EdgeInsets(top: 22, leading: 28, bottom: 22, trailing: 28), timelineRow: 26, timelineLabel: 118,
         paneGap: 20, stepPaneHeight: 250, stepPadding: EdgeInsets(top: 20, leading: 32, bottom: 28, trailing: 32), stepSpacing: 24,
         stepLabel: .subheadline.weight(.bold), stepTitle: 52, stepTitleTracking: -1.5, stepDetail: .title3,
-        countdown: 100, countdownTracking: -2, progressBar: 10, finished: 64,
-        stationGap: 16, stationPadding: 22, stationSpacing: 16, stationCornerRadius: 26, ring: 180, stationTitle: 24,
-        stationDetail: .callout, stationDetailLines: 4, startsIn: 46, stationNext: .title3.weight(.bold), stationDone: 52,
-        laterCount: 3, later: .subheadline
+        countdown: 100, countdownTracking: -2, progressBar: 10, finished: 64, cardCount: 2, laterCount: 3
     )
 
     static let portrait: CookMetrics = {
         var metrics = CookMetrics.landscape
         metrics.stepTitle = 46
         metrics.countdown = 88
-        metrics.ring = 150
+        metrics.cardCount = 3
+        metrics.laterCount = 0
         return metrics
     }()
 
     static let phone = CookMetrics(
         gap: 14, page: EdgeInsets(top: 4, leading: 14, bottom: 6, trailing: 14), title: .headline,
         clock: 30, clockTotal: 14, cornerRadius: 22,
-        playButton: 56, footer: EdgeInsets(top: 14, leading: 14, bottom: 14, trailing: 14), timelineRow: 20,
+        playButton: 56, footer: EdgeInsets(top: 14, leading: 14, bottom: 14, trailing: 14), timelineRow: 20, timelineLabel: 20,
         paneGap: 14, stepPaneHeight: 140, stepPadding: EdgeInsets(top: 16, leading: 18, bottom: 16, trailing: 18), stepSpacing: 12,
         stepLabel: .caption.weight(.bold), stepTitle: 26, stepTitleTracking: -0.5, stepDetail: .body,
-        countdown: 44, countdownTracking: -0.5, progressBar: 6, finished: 34,
-        stationGap: 12, stationPadding: 14, stationSpacing: 10, stationCornerRadius: 20, ring: 104, stationTitle: 17,
-        stationDetail: .footnote, stationDetailLines: 2, startsIn: 30, stationNext: .subheadline.weight(.bold), stationDone: 36,
-        laterCount: 2, later: .caption
+        countdown: 44, countdownTracking: -0.5, progressBar: 6, finished: 34, cardCount: 2, laterCount: 2
     )
 }
 
 /// The kooktimer: the recipe's clock and the lists behind two buttons at the top, what's going on
-/// in the middle (`CookMode`), and the whole recipe as a scrubbable timeline at the bottom.
+/// in the middle, and the whole recipe as a scrubbable timeline at the bottom.
 struct CookView: View {
     @State private var session: CookSession
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dismiss) private var dismiss
-    /// Shared by every recipe, so the two can be compared over time.
-    @AppStorage("cookMode") private var mode = CookMode.focus
     @State private var panel: Panel?
     @State private var size = CGSize.zero
     @State private var mainHeight: CGFloat = 400
@@ -132,21 +110,15 @@ struct CookView: View {
     var body: some View {
         VStack(spacing: metrics.gap) {
             header
-            Group {
-                switch mode {
-                case .focus: FocusView(session: session, layout: layout)
-                case .stations: StationsView(session: session, layout: layout)
-                }
-            }
-            // Exactly the room between header and footer, whatever is in it: never pushes them aside.
-            .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
-            .clipped()
-            .onGeometryChange(for: CGFloat.self, of: \.size.height) { mainHeight = $0 }
+            NowAndNext(session: session, layout: layout)
+                // Exactly the room between header and footer, whatever is in it: never pushes them aside.
+                .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+                .clipped()
+                .onGeometryChange(for: CGFloat.self, of: \.size.height) { mainHeight = $0 }
             footer
         }
         .padding(metrics.page)
         .animation(.clock, value: session.elapsed)
-        .animation(.snappy, value: mode)
         .background(Color(.systemGroupedBackground))
         .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
         // The header has its own back button.
@@ -163,16 +135,15 @@ struct CookView: View {
     @ViewBuilder
     private var header: some View {
         switch layout {
-        case .landscape:
+        case .landscape, .portrait:
             HStack(spacing: 12) {
                 backButton
                 titles
                 Spacer(minLength: 8)
-                modePicker
                 panelButtons
                 clockView.padding(.leading, 8)
             }
-        case .portrait, .phone:
+        case .phone:
             VStack(spacing: 12) {
                 HStack(spacing: 12) {
                     backButton
@@ -180,11 +151,7 @@ struct CookView: View {
                     Spacer(minLength: 8)
                     clockView
                 }
-                HStack(spacing: 10) {
-                    modePicker
-                    Spacer(minLength: 0)
-                    panelButtons
-                }
+                panelButtons.frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
     }
@@ -211,17 +178,14 @@ struct CookView: View {
         .lineLimit(1)
     }
 
-    /// Before starting, what to get out; then when it'll be ready, and in Stations, what's next.
+    /// Before starting, what to get out; then when it'll be ready.
     private var subtitle: String {
         let e = session.elapsed
         if e >= session.total { return "Eet smakelijk" }
         if e == 0 && !session.isRunning { return recipe.setup.isEmpty ? recipe.subtitle : recipe.setup }
-        let state = session.isRunning
+        return session.isRunning
             ? "Klaar om \(session.now.addingTimeInterval(session.total - e).formatted(date: .omitted, time: .shortened))"
             : "Gepauzeerd"
-        guard mode == .stations, let next = recipe.upcomingSteps(after: e).first else { return state }
-        let lane = recipe.laneName(of: next).lowercased()
-        return "Volgende: \(next.title.lowercased()) (\(lane)), over \(clock(next.startsIn(at: e))) · \(state)"
     }
 
     /// As wide as the longest time it shows, so nothing next to it moves as the clock runs.
@@ -239,20 +203,12 @@ struct CookView: View {
         .fixedSize()
     }
 
-    private var modePicker: some View {
-        Picker("Weergave", selection: $mode) {
-            Text("Focus").tag(CookMode.focus)
-            Text("Stations").tag(CookMode.stations)
-        }
-        .pickerStyle(.segmented)
-        .fixedSize()
-    }
-
     private var panelButtons: some View {
         HStack(spacing: 10) {
             panelButton(.ingredients, title: "Ingrediënten", systemImage: "basket")
             panelButton(.steps, title: "Alle stappen", systemImage: "list.number")
         }
+        .fixedSize()
     }
 
     /// Opens its list as a popover (a sheet on an iPhone), or closes it when it's showing.
@@ -313,7 +269,8 @@ extension Animation {
     /// of it) for every change of the clock. Three things opt out: dragging the playhead, to stay
     /// under the finger; the timers, whose digits change in place (`timer(size:)`); and the clock
     /// at the top, which counts through a jump instead (`CountingClock`).
-    static let clock = Animation.snappy
+    static let clock = Animation.snappy(duration: clockDuration)
+    static let clockDuration: TimeInterval = 0.5
 }
 
 /// Red, like the playhead.
@@ -351,10 +308,10 @@ struct SectionLabel: View {
 
 extension View {
     /// A white card, like every pane on the cook screen. A warm-up's has a dashed border, like its
-    /// bar on the timeline; a lane with nothing to do right now is fainter.
-    func pane(cornerRadius: CGFloat, dashed color: Color? = nil, faint: Bool = false) -> some View {
+    /// bar on the timeline.
+    func pane(cornerRadius: CGFloat, dashed color: Color? = nil) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius)
-        return background(Color(.secondarySystemGroupedBackground).opacity(faint ? 0.5 : 1), in: shape)
+        return background(Color(.secondarySystemGroupedBackground), in: shape)
             .clipShape(shape)
             .overlay {
                 if let color {

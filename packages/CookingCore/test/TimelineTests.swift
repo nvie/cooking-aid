@@ -67,10 +67,18 @@ private let recipe = Recipe(
     #expect(cut.progress(at: 300) == 1)
 }
 
-@Test func aStepStartsSoonInFifteenSecondsAndEndsSoonInTen() {
+@Test func aStepCountsDownInTheLastMinuteBeforeItStarts() {
+    let serve = recipe.steps[4]
+    #expect(serve.countsDown(at: 510))
+    #expect(serve.countsDown(at: 569))
+    #expect(!serve.countsDown(at: 509))
+    #expect(!serve.countsDown(at: 570))
+}
+
+@Test func aStepStartsSoonInTwentySecondsAndEndsSoonInTen() {
     let warm = recipe.steps[0], cut = recipe.steps[2]
-    #expect(warm.startsSoon(at: 45))
-    #expect(!warm.startsSoon(at: 44))
+    #expect(warm.startsSoon(at: 40))
+    #expect(!warm.startsSoon(at: 39))
     #expect(!warm.startsSoon(at: 60))
     #expect(cut.endsSoon(at: 110))
     #expect(!cut.endsSoon(at: 109))
@@ -87,21 +95,6 @@ private let recipe = Recipe(
     #expect(!recipe.stepStarts(after: 61, upTo: 119))
     // A jump forward over a start beeps once too.
     #expect(recipe.stepStarts(after: 100, upTo: 200))
-}
-
-@Test func aStationIsBusyWaitingOrDone() {
-    let busy = recipe.station(board, at: 30)
-    #expect(busy.current?.title == "Snijden")
-    #expect(busy.upcoming.map(\.title) == ["Raspen", "Serveren"])
-    #expect(busy.done == [])
-
-    let waiting = recipe.station(pan, at: 30)
-    #expect(waiting.current == nil)
-    #expect(waiting.upcoming.map(\.title) == ["Opwarmen", "Bakken"])
-
-    let done = recipe.station(pan, at: 580)
-    #expect(done.isDone)
-    #expect(done.done.map(\.title) == ["Opwarmen", "Bakken"])
 }
 
 @Test func scrubbingSnapsToStartsAndEnds() {

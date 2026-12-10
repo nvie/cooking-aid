@@ -32,20 +32,17 @@ struct ScrubTimeline: View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(recipe.lanes) { lane in
-                    Group {
+                    HStack(spacing: 6) {
+                        Image(systemName: lane.icon.systemImage).frame(width: 20)
                         // An iPhone has no room for lane names.
-                        if layout.isPhone {
-                            Image(systemName: lane.icon.systemImage)
-                        } else {
-                            Text(lane.name).lineLimit(1)
-                        }
+                        if !layout.isPhone { Text(lane.name).lineLimit(1) }
                     }
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                     .frame(height: rowHeight)
                 }
             }
-            .frame(width: layout.isPhone ? 20 : 92, alignment: .leading)
+            .frame(width: layout.metrics.timelineLabel, alignment: .leading)
             GeometryReader { geo in
                 tracks(width: geo.size.width)
             }
