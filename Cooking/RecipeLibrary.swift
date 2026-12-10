@@ -11,6 +11,8 @@ struct LibraryEntry: Identifiable {
     let content: Content
     /// What the list calls it: its title, also when it can't be read, if its JSON has one.
     let title: String
+    /// The format version it's stored in (`Recipe.storedVersion(of:)`); nil if it has none.
+    let storedVersion: Int?
 
     enum Content {
         case recipe(Recipe)
@@ -23,6 +25,7 @@ struct LibraryEntry: Identifiable {
     init(_ stored: StoredRecipe) {
         id = stored.id
         text = stored.text
+        storedVersion = Recipe.storedVersion(of: stored.text)
         do throws(RecipeError) {
             let recipe = try Recipe.parse(stored.text)
             content = .recipe(recipe)
@@ -102,6 +105,22 @@ final class RecipeLibrary {
         }
         show(store.recipes())
         return recipe
+    }
+
+    /// A copy of `recipe` titled `title`, under a new id, saved in the format version this app
+    /// writes right away (a dev build's safe copy): its id, unless that failed.
+    func duplicateInThisVersion(_ recipe: Recipe, titled title: String) -> RecipeID? {
+        var copy = recipe
+        copy.id = UUID().uuidString.lowercased()
+        copy.title = title
+        do {
+            try store.save(id: copy.id, text: copy.json(), at: .now)
+        } catch {
+            failure = "Kon het recept niet kopiëren: \(error.localizedDescription)"
+            return nil
+        }
+        show(store.recipes())
+        return copy.id
     }
 
     /// Deletes a recipe, on every device.

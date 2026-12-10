@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Fails when the format versions in CookingCore disagree
+# (`Recipe.formatVersion` and `Recipe.lastTestFlightVersion`,
+# packages/CookingCore/Sources/CookingCore/Recipe.swift): the last TestFlight
+# build's is never newer than the app's own. Shipping a TestFlight build raises
+# it to `Recipe.formatVersion` first (README).
+set -euo pipefail
+
+cd "$(dirname "$0")/.." >/dev/null
+
+recipe=packages/CookingCore/Sources/CookingCore/Recipe.swift
+read_version() { sed -nE "s/^ *public static let $1 = ([0-9]+)$/\1/p" "$recipe"; }
+version=$(read_version formatVersion)
+released=$(read_version lastTestFlightVersion)
+if [[ -z "$version" || -z "$released" ]]; then
+    echo "Can't find Recipe.formatVersion and Recipe.lastTestFlightVersion in $recipe" >&2
+    exit 1
+fi
+
+if (( released > version )); then
+    echo "Recipe.lastTestFlightVersion ($released) is newer than Recipe.formatVersion ($version)." >&2
+    exit 1
+fi
+echo "Format versions OK: $version, last TestFlight build $released."

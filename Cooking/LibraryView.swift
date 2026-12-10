@@ -7,6 +7,8 @@ struct LibraryView: View {
     @Environment(RecipeLibrary.self) private var library
     @State private var path: [String] = []
     @State private var importError: String?
+    /// A recipe that asks before it opens (`DevBuild.asksBeforeOpening`), while it asks.
+    @State private var guarding: LibraryEntry?
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -34,6 +36,7 @@ struct LibraryView: View {
                 }
             }
             .navigationTitle("Recepten")
+            .navigationSubtitle(DevBuild.versionLabel.map { Text(verbatim: $0) } ?? Text(verbatim: ""))
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     PasteButton(payloadType: String.self, onPaste: paste)
@@ -55,6 +58,18 @@ struct LibraryView: View {
                     ContentUnavailableView("Recept niet gevonden", systemImage: "questionmark")
                 }
             }
+            .confirmationDialog(Text(verbatim: "Open a copy?"), isPresented: Binding(get: { guarding != nil }, set: { if !$0 { guarding = nil } }),
+                                titleVisibility: .visible, presenting: guarding) { entry in
+                Button {
+                    if let recipe = entry.recipe, let copy = library.duplicateInThisVersion(recipe, titled: DevBuild.copyTitle(of: recipe.title)) {
+                        path.append(copy)
+                    }
+                } label: { Text(verbatim: "Open a Copy") }
+                Button { path.append(entry.id) } label: { Text(verbatim: "Open Anyway") }
+                Button(role: .cancel) {} label: { Text(verbatim: "Cancel") }
+            } message: { entry in
+                Text(verbatim: "TestFlight reads this recipe (format version \(entry.storedVersion ?? 0)). Changed in this dev build, it's saved as version \(Recipe.formatVersion), which TestFlight can't read. A copy keeps it safe.")
+            }
             .alert("Kan dit recept niet importeren", isPresented: .constant(importError != nil)) {
                 Button("OK") { importError = nil }
             } message: {
@@ -72,15 +87,20 @@ struct LibraryView: View {
     private func row(_ entry: LibraryEntry) -> some View {
         switch entry.content {
         case .recipe(let recipe):
-            NavigationLink(value: entry.id) { RecipeRow(recipe: recipe) }
+            if DevBuild.asksBeforeOpening(entry) {
+                Button { guarding = entry } label: { RecipeRow(recipe: recipe) }
+                    .foregroundStyle(.primary)
+            } else {
+                NavigationLink(value: entry.id) { RecipeRow(recipe: recipe) }
+            }
         case .unreadable:
             NavigationLink(value: entry.id) {
-                UnreadableRow(title: entry.title, systemImage: "xmark", reason: "Kan niet gelezen worden")
+                UnreadableRow(title: entry.title, systemImage: "xmark", reason: "Kan niet gelezen worden", versions: DevBuild.versions(of: entry))
             }
         case .needsNewerApp(let version):
             // Can't be opened at all; only deleted.
             UnreadableRow(title: entry.title, systemImage: "questionmark",
-                          reason: "Vraagt om een nieuwere versie van de app (formaat \(version))")
+                          reason: "Vraagt om een nieuwere versie van de app (formaat \(version))", versions: DevBuild.versions(of: entry))
         }
     }
 
@@ -144,6 +164,8 @@ private struct UnreadableRow: View {
     let title: String
     let systemImage: String
     let reason: String
+    /// The format versions involved, in a dev build (`DevBuild.versions(of:)`).
+    let versions: String?
 
     var body: some View {
         HStack(spacing: 14) {
@@ -154,8 +176,12 @@ private struct UnreadableRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.headline).foregroundStyle(.secondary)
                 Text(reason).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                if let versions {
+                    Text(verbatim: versions).font(.caption.monospaced()).foregroundStyle(.secondary)
+                }
             }
         }
         .padding(.vertical, 4)
     }
 }
+
