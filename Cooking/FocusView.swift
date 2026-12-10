@@ -297,16 +297,17 @@ private struct NextItem: View {
         let e = session.elapsed
         let color = session.recipe.colors.color(step.kind.tone)
         let soon = step.startsSoon(at: e)
+        let phase = step.phase(at: e)
         Button { session.jump(to: step) } label: {
             HStack(spacing: 14) {
                 // Only what's still to come says when; the rest would only make it busier.
-                if isCard && step.phase(at: e) == .upcoming {
+                if isCard && phase == .upcoming {
                     startBadge(at: e, soon: soon)
                         .pulsing(soon)
                 }
                 VStack(alignment: .leading, spacing: 3) {
                     Text(step.title)
-                        .strikethrough(step.phase(at: e) == .done)
+                        .strikethrough(phase == .done)
                         .font(isCard ? .headline : .body)
                         .foregroundStyle(isCard ? .primary : .secondary)
                     if isCard {
@@ -325,7 +326,8 @@ private struct NextItem: View {
                     Color.clear.pane(cornerRadius: 22, dashed: step.kind.isWarmUp ? color : nil)
                 }
             }
-            .fadedWhenDone(step, at: e)
+            // What's past reads as past.
+            .opacity(phase == .done ? 0.55 : 1)
             .contentShape(.rect)
             // Moves as one while turning from a row into a card.
             .geometryGroup()
@@ -415,13 +417,6 @@ private extension AnyTransition {
 
     /// For what appears before HIERNA: only once that's back in place, so it's not seen passing.
     static let late = AnyTransition.asymmetric(insertion: .opacity.animation(.clock.delay(Animation.clockDuration)), removal: .takeover)
-}
-
-private extension View {
-    /// Fainter once `step` is done, so what's past reads as past.
-    func fadedWhenDone(_ step: Step, at seconds: TimeInterval) -> some View {
-        opacity(step.phase(at: seconds) == .done ? 0.55 : 1)
-    }
 }
 
 /// A scroll view that rests at its end: there from the start, kept there as its content changes,
