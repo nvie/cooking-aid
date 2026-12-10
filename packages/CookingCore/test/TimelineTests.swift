@@ -67,10 +67,10 @@ private let recipe = Recipe(
     #expect(cut.progress(at: 300) == 1)
 }
 
-@Test func aStepStartsSoonInFifteenSecondsAndEndsSoonInTen() {
+@Test func aStepStartsSoonInTwentySecondsAndEndsSoonInTen() {
     let warm = recipe.steps[0], cut = recipe.steps[2]
-    #expect(warm.startsSoon(at: 45))
-    #expect(!warm.startsSoon(at: 44))
+    #expect(warm.startsSoon(at: 40))
+    #expect(!warm.startsSoon(at: 39))
     #expect(!warm.startsSoon(at: 60))
     #expect(cut.endsSoon(at: 110))
     #expect(!cut.endsSoon(at: 109))

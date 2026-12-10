@@ -24,7 +24,7 @@ extension Step {
     }
 
     /// Within this many seconds of starting, a step draws the eye.
-    public static let soon: TimeInterval = 15
+    public static let soon: TimeInterval = 20
     /// Within this many seconds of ending, a step's countdown draws the eye.
     public static let ending: TimeInterval = 10
 
