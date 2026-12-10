@@ -201,7 +201,7 @@ private struct NextSteps: View {
                 }
             }
             .scrollIndicators(.hidden)
-            .resting(at: .bottom, on: Self.next, anchor: .top, proxy: proxy, after: session.lastMove)
+            .resting(on: Self.next, at: .bottom, proxy: proxy, after: session.lastMove)
         }
     }
 
@@ -213,19 +213,29 @@ private struct NextSteps: View {
                 ScrollView(.horizontal) {
                     // By step, so a step moving on slides over rather than its slot changing text.
                     HStack(spacing: 14) {
-                        ForEach(earlier + upcoming.prefix(3), id: \.self) { step in
+                        ForEach(earlier, id: \.self) { step in
                             NextItem(session: session, step: step, isCard: true)
                                 .containerRelativeFrame(.horizontal, count: 3, spacing: 14)
+                                .transition(.late)
                         }
-                        // Three wide even when fewer are left, so nothing moves as the clock runs.
-                        ForEach(min(3, upcoming.count)..<3, id: \.self) { _ in
-                            Color.clear.containerRelativeFrame(.horizontal, count: 3, spacing: 14)
+                        // Exactly the strip's width and last, so the strip rests on it.
+                        HStack(spacing: 14) {
+                            ForEach(upcoming.prefix(3), id: \.self) { step in
+                                NextItem(session: session, step: step, isCard: true)
+                                    .containerRelativeFrame(.horizontal, count: 3, spacing: 14)
+                                    .growing(into: step, in: steps)
+                            }
+                            // Three wide even when fewer are left, so nothing moves as the clock runs.
+                            ForEach(min(3, upcoming.count)..<3, id: \.self) { _ in
+                                Color.clear.containerRelativeFrame(.horizontal, count: 3, spacing: 14)
+                            }
                         }
+                        .id(Self.next)
                     }
                     .fixedSize(horizontal: false, vertical: true)
                 }
                 .scrollIndicators(.hidden)
-                .resting(at: .trailing, on: upcoming.first, anchor: .leading, proxy: proxy, after: session.lastMove)
+                .resting(on: Self.next, at: .trailing, proxy: proxy, after: session.lastMove)
             }
         }
     }
@@ -238,8 +248,7 @@ private struct NextSteps: View {
             ForEach(Array(upcoming.prefix(2 + layout.metrics.laterCount).enumerated()), id: \.element) { i, step in
                 NextItem(session: session, step: step, isCard: i < 2)
                     .fixedSize(horizontal: false, vertical: true)
-                    .matchedGeometryEffect(id: step, in: steps)
-                    .transition(.asymmetric(insertion: .opacity, removal: .takeover))
+                    .growing(into: step, in: steps)
             }
         }
     }
@@ -314,25 +323,29 @@ private extension AnyTransition {
     /// Between a card and the pane it grows into: fast, so neither is see-through on the way.
     static let takeover = AnyTransition.opacity.animation(.easeOut(duration: 0.1))
 
-    /// For what appears above HIERNA: only once that's back at the top, so it's not seen passing.
+    /// For what appears before HIERNA: only once that's back in place, so it's not seen passing.
     static let late = AnyTransition.asymmetric(insertion: .opacity.animation(.default.delay(0.5)), removal: .takeover)
 }
 
 private extension View {
+    /// Grows into the pane of `step` once that's on.
+    func growing(into step: Step, in steps: Namespace.ID) -> some View {
+        matchedGeometryEffect(id: step, in: steps)
+            .transition(.asymmetric(insertion: .opacity, removal: .takeover))
+    }
+
     /// Fainter once `step` is done, so what's past reads as past.
     func fadedWhenDone(_ step: Step, at seconds: TimeInterval) -> some View {
         opacity(step.phase(at: seconds) == .done ? 0.55 : 1)
     }
 
-    /// A scroll view that rests on what comes next: there from the start at `edge`, kept there as
-    /// its content changes, and scrolled back to `target` whenever the clock is moved by hand.
-    func resting(at edge: UnitPoint, on target: AnyHashable?, anchor: UnitPoint, proxy: ScrollViewProxy,
-                 after move: ClockMove?) -> some View {
+    /// A scroll view that rests on `target`, the last thing in it: there from the start, kept there
+    /// as its content changes, and scrolled back there whenever the clock is moved by hand.
+    func resting(on target: some Hashable, at edge: UnitPoint, proxy: ScrollViewProxy, after move: ClockMove?) -> some View {
         defaultScrollAnchor(edge, for: .initialOffset)
             .defaultScrollAnchor(edge, for: .sizeChanges)
             .onChange(of: move) {
-                guard let target else { return }
-                withAnimation(.clock) { proxy.scrollTo(target, anchor: anchor) }
+                withAnimation(.clock) { proxy.scrollTo(target, anchor: edge) }
             }
     }
 }
