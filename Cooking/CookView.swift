@@ -385,14 +385,16 @@ private struct Pulse: ViewModifier {
     }
 }
 
-/// A length of time: `30 s`, `2 min`, `7,5 min`; or compact: `30s`, `2m`, `7,5m`.
-func duration(_ seconds: TimeInterval, compact: Bool = false) -> String {
-    seconds < 60
-        ? "\(Int(seconds))\(compact ? "s" : " s")"
-        : "\(minutes(seconds))\(compact ? "m" : " min")"
-}
+/// A length of time: `30 s`, `2 min`, `7,5 min`.
+func duration(_ seconds: TimeInterval) -> String { durationSpellings(seconds)[0] }
 
-/// A length of time in minutes, without the unit: `2`, `7,5`.
-func minutes(_ seconds: TimeInterval) -> String {
-    (seconds / 60).formatted(.number.locale(Locale(identifier: "nl")))
+/// The ways to write a length of time, longest first: `7,5 min`, `7,5m`, `7,5`; or `30 s`, `30s`.
+/// A bare number reads as minutes, so seconds always keep their unit.
+func durationSpellings(_ seconds: TimeInterval) -> [String] {
+    if seconds < 60 {
+        let s = Int(seconds)
+        return ["\(s) s", "\(s)s"]
+    }
+    let m = (seconds / 60).formatted(.number.locale(Locale(identifier: "nl")))
+    return ["\(m) min", "\(m)m", m]
 }

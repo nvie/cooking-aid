@@ -133,11 +133,8 @@ struct ScrubTimeline: View {
     /// How long the step takes, as far as its bar has room for it.
     private func durationLabel(_ step: Step, _ phase: StepPhase) -> some View {
         ViewThatFits(in: .horizontal) {
-            Text(duration(step.durationSeconds)).padding(.horizontal, 3)
-            Text(duration(step.durationSeconds, compact: true)).padding(.horizontal, 1)
-            // Without a unit it reads as minutes, so never for seconds.
-            if step.durationSeconds >= 60 {
-                Text(minutes(step.durationSeconds)).padding(.horizontal, 1)
+            ForEach(durationSpellings(step.durationSeconds), id: \.self) {
+                Text($0).padding(.horizontal, 2)
             }
             Color.clear
         }
