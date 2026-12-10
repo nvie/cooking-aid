@@ -1,0 +1,113 @@
+{
+  "version": 2,
+  "id": "5e1a7c94-6d2b-4f38-8c0e-91b4d7f3a260",
+  "language": "nl",
+  "title": "Test: zes stappen tegelijk",
+  "subtitle": "Elke 2 minuten een stap erbij, van 1 tot 6, en daarna weer terug",
+  "lanes": [
+    {
+      "id": "oven",
+      "name": "Oven",
+      "icon": "oven"
+    },
+    {
+      "id": "groenten",
+      "name": "Pan groenten",
+      "icon": "pan"
+    },
+    {
+      "id": "kip",
+      "name": "Pan kip",
+      "icon": "pan"
+    },
+    {
+      "id": "pot",
+      "name": "Pot",
+      "icon": "pot"
+    },
+    {
+      "id": "snij",
+      "name": "Snijplank",
+      "icon": "board"
+    },
+    {
+      "id": "ketel",
+      "name": "Waterkoker",
+      "icon": "kettle"
+    }
+  ],
+  "steps": [
+    {
+      "id": "stap-1",
+      "lane": "oven",
+      "kind": "preheat",
+      "start": 0,
+      "end": 24,
+      "label": "",
+      "title": "Oven voorverwarmen",
+      "detail": "220 °C hetelucht.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "stap-2",
+      "lane": "groenten",
+      "kind": "cook",
+      "start": 2,
+      "end": 22,
+      "label": "",
+      "title": "Paprika en ui bakken",
+      "detail": "Ca. 7 minuten tot ze zacht beginnen te worden, af en toe omscheppen.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "stap-3",
+      "lane": "kip",
+      "kind": "preheat",
+      "start": 4,
+      "end": 20,
+      "label": "",
+      "title": "Kippan opwarmen",
+      "detail": "Tweede koekenpan met 2 el olijfolie, middelhoog tot hoog vuur.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "stap-4",
+      "lane": "pot",
+      "kind": "boil",
+      "start": 6,
+      "end": 18,
+      "label": "",
+      "title": "Pasta koken",
+      "detail": "10 minuten, met een snufje zout.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "stap-5",
+      "lane": "snij",
+      "kind": "prep",
+      "start": 8,
+      "end": 16,
+      "label": "",
+      "title": "Basilicum plukken",
+      "detail": "Blaadjes van de steeltjes halen.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "stap-6",
+      "lane": "ketel",
+      "kind": "bringToBoil",
+      "start": 10,
+      "end": 14,
+      "label": "",
+      "title": "Water koken voor de bouillon",
+      "detail": "750 ml, voor 2 blokjes groentebouillon.",
+      "after": [],
+      "duration": "estimate"
+    }
+  ]
+}
