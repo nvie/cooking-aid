@@ -313,7 +313,8 @@ extension Animation {
     /// of it) for every change of the clock. Three things opt out: dragging the playhead, to stay
     /// under the finger; the timers, whose digits change in place (`timer(size:)`); and the clock
     /// at the top, which counts through a jump instead (`CountingClock`).
-    static let clock = Animation.snappy
+    static let clock = Animation.snappy(duration: clockDuration)
+    static let clockDuration: TimeInterval = 0.5
 }
 
 /// Red, like the playhead.

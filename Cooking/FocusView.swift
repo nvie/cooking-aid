@@ -355,7 +355,7 @@ private extension AnyTransition {
     static let takeover = AnyTransition.opacity.animation(.easeOut(duration: 0.1))
 
     /// For what appears before HIERNA: only once that's back in place, so it's not seen passing.
-    static let late = AnyTransition.asymmetric(insertion: .opacity.animation(.default.delay(0.5)), removal: .takeover)
+    static let late = AnyTransition.asymmetric(insertion: .opacity.animation(.clock.delay(Animation.clockDuration)), removal: .takeover)
 }
 
 private extension View {
