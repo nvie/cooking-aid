@@ -130,7 +130,6 @@ final class RecipeLibrary {
         } catch {
             failure = "Kon het recept niet verwijderen: \(error.localizedDescription)"
         }
-        Playback.forget(id)
         show(store.recipes())
     }
 
@@ -167,26 +166,5 @@ final class RecipeLibrary {
             try files.removeItem(at: url)
         }
         try files.removeItem(at: folder)
-    }
-}
-
-extension Playback {
-    private static func key(_ id: String) -> String { "playback-\(id)" }
-
-    /// Where this recipe's clock was left.
-    static func stored(for id: String) -> Playback {
-        guard let data = UserDefaults.standard.data(forKey: key(id)),
-              let playback = try? JSONDecoder().decode(Playback.self, from: data)
-        else { return Playback() }
-        return playback
-    }
-
-    func store(for id: String) {
-        // Encoding a Bool, a Date and a Double can't fail.
-        UserDefaults.standard.set(try! JSONEncoder().encode(self), forKey: Self.key(id))
-    }
-
-    static func forget(_ id: String) {
-        UserDefaults.standard.removeObject(forKey: key(id))
     }
 }

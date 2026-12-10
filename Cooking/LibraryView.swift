@@ -5,6 +5,7 @@ import UIKit
 /// Home: every imported recipe. Recipes come in by pasting the skill's JSON.
 struct LibraryView: View {
     @Environment(RecipeLibrary.self) private var library
+    @Environment(Kitchen.self) private var kitchen
     @State private var path: [String] = []
     @State private var importError: String?
     /// A recipe that asks before it opens (`DevBuild.asksBeforeOpening`), while it asks.
@@ -52,7 +53,7 @@ struct LibraryView: View {
                 if let entry = library.entry(id) {
                     switch entry.content {
                     case .recipe(let recipe):
-                        CookView(recipe: recipe).id(recipe)
+                        CookView(recipe: recipe, kitchen: kitchen).id(recipe)
                     case .unreadable(let error):
                         UnreadableRecipeScreen(entry: entry, error: error)
                     case .needsNewerApp:

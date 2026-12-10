@@ -20,6 +20,16 @@ public struct Playback: Codable, Equatable, Sendable {
         min(total, isRunning ? offset + now.timeIntervalSince(startedAt) : offset)
     }
 
+    /// When the clock reaches the end, if it keeps running; nil while it's paused.
+    public func finishes(total: TimeInterval) -> Date? {
+        isRunning ? startedAt.addingTimeInterval(total - offset) : nil
+    }
+
+    /// Whether the clock stopped at the end.
+    public func isFinished(total: TimeInterval) -> Bool {
+        !isRunning && offset >= total
+    }
+
     /// Start, pause or resume. Starting when finished starts over.
     public mutating func toggle(at now: Date, total: TimeInterval) {
         if isRunning {
