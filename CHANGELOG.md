@@ -13,8 +13,10 @@ that earlier builds can't read.
   `2u 34m` from an hour on), the stations it uses and its format version. A
   button copies a recipe's JSON, so you can change it and paste it back in.
 - The recipe you're cooking is at the top of the list, with a timer counting
-  down to when it's ready. You cook one recipe at a time: starting another ends
-  it. A recipe you left paused or finished starts over after six hours.
+  down to when it's ready, or `Gepauzeerd`. You cook one recipe at a time:
+  starting another ends it, and asks first if its clock is still running.
+- Looking around in a recipe you haven't started doesn't put it at the top. Any
+  recipe you leave standing still for six hours starts over.
 - A recipe that can't be read stays in the list with a cross, and one that
   needs a newer app with a question mark, instead of disappearing.
 - Press play and a red line runs across the timeline. Drag it to go anywhere
