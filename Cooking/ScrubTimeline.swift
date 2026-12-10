@@ -25,6 +25,7 @@ struct ScrubTimeline: View {
     private static let snapReach: CGFloat = 10
     private static let axisHeight: CGFloat = 18
     private var rowHeight: CGFloat { layout.metrics.timelineRow }
+    private var barHeight: CGFloat { rowHeight - 6 }
 
     private var recipe: Recipe { session.recipe }
 
@@ -61,9 +62,8 @@ struct ScrubTimeline: View {
         return ZStack(alignment: .topLeading) {
             ForEach(Array(recipe.lanes.enumerated()), id: \.element.id) { row, lane in
                 ForEach(recipe.steps.filter { $0.lane == lane.id }, id: \.self) { step in
-                    bar(step)
-                        .frame(width: max(2, x(step.durationSeconds) - 2), height: rowHeight - 6)
-                        .opacity(Self.opacity(step.phase(at: e)))
+                    bar(step, step.phase(at: e))
+                        .frame(width: max(2, x(step.durationSeconds) - 2), height: barHeight)
                         .offset(x: x(step.startSeconds), y: CGFloat(row) * rowHeight + 3)
                 }
             }
@@ -116,12 +116,44 @@ struct ScrubTimeline: View {
     }
 
     @ViewBuilder
-    private func bar(_ step: Step) -> some View {
+    private func bar(_ step: Step, _ phase: StepPhase) -> some View {
         let color = recipe.colors.color(step.kind.tone), shape = RoundedRectangle(cornerRadius: 5)
         if step.kind.isWarmUp {
             shape.strokeBorder(color, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                .opacity(Self.opacity(phase))
         } else {
             shape.fill(color)
+                .opacity(Self.opacity(phase))
+                .overlay {
+                    if step.duration == .fixed { durationLabel(step, phase) }
+                }
+        }
+    }
+
+    /// How long the step takes, as far as its bar has room for it.
+    private func durationLabel(_ step: Step, _ phase: StepPhase) -> some View {
+        ViewThatFits(in: .horizontal) {
+            Text(duration(step.durationSeconds)).padding(.horizontal, 3)
+            Text(duration(step.durationSeconds, compact: true)).padding(.horizontal, 1)
+            // Without a unit it reads as minutes, so never for seconds.
+            if step.durationSeconds >= 60 {
+                Text(minutes(step.durationSeconds)).padding(.horizontal, 1)
+            }
+            Color.clear
+        }
+        .font(.system(size: barHeight * 0.6, weight: .semibold).monospacedDigit())
+        .lineLimit(1)
+        .foregroundStyle(labelColor(step, phase))
+    }
+
+    /// Reads on a bar at `opacity(phase)`: on a faded bar, a deeper shade of its own colour (a
+    /// lighter one in dark mode).
+    private func labelColor(_ step: Step, _ phase: StepPhase) -> Color {
+        let shade = recipe.colors.color(step.kind.tone).mix(with: .primary, by: 0.5)
+        return switch phase {
+        case .upcoming: shade
+        case .now: Color(.systemBackground)
+        case .done: shade.opacity(0.7)
         }
     }
 
