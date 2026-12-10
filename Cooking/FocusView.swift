@@ -8,11 +8,18 @@ struct FocusView: View {
 
     /// Ties a step's card to its pane, so the one grows into the other.
     @Namespace private var cardToPane
+    /// Where the clock was before it last changed: where the steps now on come from.
+    @State private var previously: TimeInterval = 0
 
     private var recipe: Recipe { session.recipe }
     private var metrics: CookMetrics { layout.metrics }
 
     var body: some View {
+        content.onChange(of: session.elapsed, initial: true) { _, elapsed in previously = elapsed }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         switch layout {
         case .landscape:
             HStack(alignment: .top, spacing: metrics.gap) {
@@ -55,13 +62,9 @@ struct FocusView: View {
     private func panes(_ now: [Step], size: CGSize?) -> some View {
         let e = session.elapsed
         return VStack(spacing: metrics.paneGap) {
-            ForEach(now, id: \.self) { step in
+            ForEach(now) { step in
                 StepPane(step: step, recipe: recipe, elapsed: e, metrics: metrics, size: size)
-                    .matchedGeometryEffect(id: step.id, in: cardToPane)
-                    // Out as if the page scrolls on, under the header.
-                    .transition(.asymmetric(insertion: .takeover, removal: .move(edge: .top).combined(with: .opacity)))
-                    // Over the panes it replaces.
-                    .zIndex(step.startSeconds)
+                    .growing(outOf: step, in: cardToPane, transition: PaneTransition(step: step, session: session, layout: layout, previously: previously))
             }
             if e >= session.total {
                 VStack(spacing: 10) {
@@ -160,6 +163,13 @@ private struct StepPane: View {
 
 // MARK: - Next
 
+private extension CookLayout {
+    /// Of the steps to come, the ones that show.
+    func cards(_ upcoming: [Step]) -> ArraySlice<Step> {
+        upcoming.prefix(self == .portrait ? NextSteps.stripCards : 2 + metrics.laterCount)
+    }
+}
+
 /// What comes next, and before it what's on now and what came earlier: scroll back to see those,
 /// tap any to jump there. Beside the panes (iPad on its side), a column: the next two as cards, a
 /// few more as rows, now and earlier above. Under them (iPad upright), a strip of three cards, the
@@ -171,7 +181,7 @@ private struct NextSteps: View {
 
     private static let next = "next"
     /// The strip shows this many cards at a time.
-    private static let stripCards = 3
+    static let stripCards = 3
     private static let stripSpacing: CGFloat = 14
 
     var body: some View {
@@ -222,7 +232,7 @@ private struct NextSteps: View {
                     // Exactly the strip's width and last, so the strip rests on it.
                     stripSection("Hierna") {
                         // By step, so a step moving on slides over rather than its slot changing text.
-                        ForEach(upcoming.prefix(Self.stripCards)) { stripCard($0).growing(into: $0, in: cardToPane) }
+                        ForEach(layout.cards(upcoming)) { stripCard($0).growing(into: $0, in: cardToPane) }
                         // As wide even when fewer are left, so nothing moves as the clock runs.
                         ForEach(min(Self.stripCards, upcoming.count)..<Self.stripCards, id: \.self) { _ in
                             stripSlot(Color.clear)
@@ -268,7 +278,7 @@ private struct NextSteps: View {
     private func next(_ upcoming: [Step]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionLabel("Hierna").padding(.leading, 4)
-            ForEach(Array(upcoming.prefix(2 + layout.metrics.laterCount).enumerated()), id: \.element) { i, step in
+            ForEach(Array(layout.cards(upcoming).enumerated()), id: \.element.id) { i, step in
                 NextItem(session: session, step: step, isCard: i < 2)
                     .fixedSize(horizontal: false, vertical: true)
                     .growing(into: step, in: cardToPane)
@@ -351,13 +361,7 @@ private struct NextItem: View {
     }
 }
 
-private extension AnyTransition {
-    /// Between a card and the pane it grows into: fast, so neither is see-through on the way.
-    static let takeover = AnyTransition.opacity.animation(.easeOut(duration: 0.1))
-
-    /// For what appears before HIERNA: only once that's back in place, so it's not seen passing.
-    static let late = AnyTransition.asymmetric(insertion: .opacity.animation(.clock.delay(Animation.clockDuration)), removal: .takeover)
-}
+// MARK: - Transitions
 
 private extension View {
     /// Grows into the pane of `step` once that's on.
@@ -366,6 +370,61 @@ private extension View {
             .transition(.asymmetric(insertion: .opacity, removal: .takeover))
     }
 
+    /// Grows out of the card of `step`, and shrinks back into it.
+    func growing(outOf step: Step, in cardToPane: Namespace.ID, transition: PaneTransition) -> some View {
+        matchedGeometryEffect(id: step.id, in: cardToPane)
+            .transition(transition)
+            .modifier(NewestOnTop())
+    }
+}
+
+/// A step's pane comes and goes as if the page scrolls along with the clock: done steps are above
+/// it, later ones below. Except a step that has a card, which the pane grows out of.
+private struct PaneTransition: Transition {
+    let step: Step
+    let session: CookSession
+    let layout: CookLayout
+    let previously: TimeInterval
+
+    private enum Place { case above, card, below }
+
+    /// Where the step is at a moment it's not on.
+    private func place(at seconds: TimeInterval) -> Place {
+        if step.phase(at: seconds) == .done { return .above }
+        return layout.cards(session.recipe.upcomingSteps(after: seconds)).contains(step) ? .card : .below
+    }
+
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        let place = place(at: phase == .didDisappear ? session.elapsed : previously)
+        let takesOver = phase != .didDisappear && place == .card
+        MoveTransition(edge: place == .above ? .top : .bottom)
+            .apply(content: content.animation(takesOver ? .takeover : .clock) { $0.opacity(phase.isIdentity ? 1 : 0) },
+                   phase: place == .card ? .identity : phase)
+    }
+}
+
+/// Over everything that appeared before it.
+private struct NewestOnTop: ViewModifier {
+    @State private var appearedAt = Date.now.timeIntervalSinceReferenceDate
+
+    func body(content: Content) -> some View {
+        content.zIndex(appearedAt)
+    }
+}
+
+private extension Animation {
+    /// Between a card and the pane it grows into: fast, so neither is see-through on the way.
+    static let takeover = Animation.easeOut(duration: 0.1)
+}
+
+private extension AnyTransition {
+    static let takeover = AnyTransition.opacity.animation(.takeover)
+
+    /// For what appears before HIERNA: only once that's back in place, so it's not seen passing.
+    static let late = AnyTransition.asymmetric(insertion: .opacity.animation(.clock.delay(Animation.clockDuration)), removal: .takeover)
+}
+
+private extension View {
     /// Fainter once `step` is done, so what's past reads as past.
     func fadedWhenDone(_ step: Step, at seconds: TimeInterval) -> some View {
         opacity(step.phase(at: seconds) == .done ? 0.55 : 1)
