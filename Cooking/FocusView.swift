@@ -169,20 +169,19 @@ private struct NextSteps: View {
 
     var body: some View {
         let e = session.elapsed
-        let earlier = session.recipe.orderedSteps.filter { $0.startSeconds <= e }
+        let done = session.recipe.orderedSteps.filter { $0.phase(at: e) == .done }
+        let now = session.recipe.orderedSteps.filter { $0.phase(at: e) == .now }
         let upcoming = session.recipe.upcomingSteps(after: e)
         switch layout {
-        case .landscape: column(earlier: earlier, upcoming: upcoming, at: e)
-        case .portrait: strip(earlier: earlier, upcoming: upcoming)
+        case .landscape: column(done: done, now: now, upcoming: upcoming)
+        case .portrait: strip(done: done, now: now, upcoming: upcoming)
         case .phone: next(upcoming)
         }
     }
 
-    /// Earlier, now and next, top to bottom, resting on next.
-    private func column(earlier: [Step], upcoming: [Step], at e: TimeInterval) -> some View {
-        let done = earlier.filter { $0.phase(at: e) == .done }
-        let now = earlier.filter { $0.phase(at: e) == .now }
-        return ScrollViewReader { proxy in
+    /// Done, now and next, top to bottom, resting on next.
+    private func column(done: [Step], now: [Step], upcoming: [Step]) -> some View {
+        ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     if !done.isEmpty {
@@ -205,39 +204,51 @@ private struct NextSteps: View {
         }
     }
 
-    /// Earlier and next, left to right, three cards wide, resting on next.
-    private func strip(earlier: [Step], upcoming: [Step]) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionLabel("Hierna").padding(.leading, 4)
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal) {
-                    // By step, so a step moving on slides over rather than its slot changing text.
-                    HStack(spacing: 14) {
-                        ForEach(earlier, id: \.self) { step in
-                            NextItem(session: session, step: step, isCard: true)
-                                .containerRelativeFrame(.horizontal, count: 3, spacing: 14)
-                                .transition(.late)
+    /// Done, now and next, left to right, three cards wide, resting on next.
+    private func strip(done: [Step], now: [Step], upcoming: [Step]) -> some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal) {
+                HStack(alignment: .top, spacing: 14) {
+                    if !done.isEmpty {
+                        stripSection("Klaar") {
+                            ForEach(done, id: \.self) { stripCard($0).transition(.late) }
                         }
-                        // Exactly the strip's width and last, so the strip rests on it.
-                        HStack(spacing: 14) {
-                            ForEach(upcoming.prefix(3), id: \.self) { step in
-                                NextItem(session: session, step: step, isCard: true)
-                                    .containerRelativeFrame(.horizontal, count: 3, spacing: 14)
-                                    .growing(into: step, in: steps)
-                            }
-                            // Three wide even when fewer are left, so nothing moves as the clock runs.
-                            ForEach(min(3, upcoming.count)..<3, id: \.self) { _ in
-                                Color.clear.containerRelativeFrame(.horizontal, count: 3, spacing: 14)
-                            }
-                        }
-                        .id(Self.next)
                     }
-                    .fixedSize(horizontal: false, vertical: true)
+                    if !now.isEmpty {
+                        stripSection("Nu") {
+                            ForEach(now, id: \.self) { stripCard($0).transition(.late) }
+                        }
+                    }
+                    // Exactly the strip's width and last, so the strip rests on it.
+                    stripSection("Hierna") {
+                        // By step, so a step moving on slides over rather than its slot changing text.
+                        ForEach(upcoming.prefix(3), id: \.self) { stripCard($0).growing(into: $0, in: steps) }
+                        // Three wide even when fewer are left, so nothing moves as the clock runs.
+                        ForEach(min(3, upcoming.count)..<3, id: \.self) { _ in
+                            Color.clear.containerRelativeFrame(.horizontal, count: 3, spacing: 14)
+                        }
+                    }
+                    .id(Self.next)
                 }
-                .scrollIndicators(.hidden)
-                .resting(on: Self.next, at: .trailing, proxy: proxy, after: session.lastMove)
+                .fixedSize(horizontal: false, vertical: true)
             }
+            .scrollIndicators(.hidden)
+            .resting(on: Self.next, at: .trailing, proxy: proxy, after: session.lastMove)
         }
+    }
+
+    /// Cards under a label that stays in view as they scroll by.
+    private func stripSection(_ label: String, @ViewBuilder cards: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionLabel(label).padding(.horizontal, 4).sticky(within: "section")
+            HStack(spacing: 14, content: cards)
+        }
+        .coordinateSpace(.named("section"))
+    }
+
+    private func stripCard(_ step: Step) -> some View {
+        NextItem(session: session, step: step, isCard: true)
+            .containerRelativeFrame(.horizontal, count: 3, spacing: 14)
     }
 
     /// Under HIERNA: the next two as cards, a few more as rows. One list by step, so a step moving
@@ -337,6 +348,18 @@ private extension View {
     /// Fainter once `step` is done, so what's past reads as past.
     func fadedWhenDone(_ step: Step, at seconds: TimeInterval) -> some View {
         opacity(step.phase(at: seconds) == .done ? 0.55 : 1)
+    }
+
+    /// Stays at the left edge of a horizontal scroll view while the view around it named `section`
+    /// scrolls by, then fades as that pushes it out.
+    func sticky(within section: String) -> some View {
+        visualEffect { content, proxy in
+            let hidden = max(0, -proxy.frame(in: .scrollView(axis: .horizontal)).minX)
+            let sectionEnd = proxy.bounds(of: .named(section))?.maxX ?? .infinity
+            return content
+                .offset(x: min(hidden, max(0, sectionEnd - proxy.size.width)))
+                .opacity(min(1, max(0, (sectionEnd - hidden) / proxy.size.width)))
+        }
     }
 
     /// A scroll view that rests on `target`, the last thing in it: there from the start, kept there
