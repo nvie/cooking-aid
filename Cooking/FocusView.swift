@@ -7,7 +7,7 @@ struct FocusView: View {
     let layout: CookLayout
 
     /// Ties a step's card to its pane, so the one grows into the other.
-    @Namespace private var steps
+    @Namespace private var cardToPane
 
     private var recipe: Recipe { session.recipe }
     private var metrics: CookMetrics { layout.metrics }
@@ -17,18 +17,18 @@ struct FocusView: View {
         case .landscape:
             HStack(alignment: .top, spacing: metrics.gap) {
                 panes.zIndex(1)
-                NextSteps(session: session, layout: layout, steps: steps).frame(width: 360)
+                NextSteps(session: session, layout: layout, cardToPane: cardToPane).frame(width: 360)
             }
         case .portrait:
             VStack(spacing: metrics.paneGap) {
                 panes.zIndex(1)
-                NextSteps(session: session, layout: layout, steps: steps)
+                NextSteps(session: session, layout: layout, cardToPane: cardToPane)
             }
         case .phone:
             ScrollView {
                 VStack(spacing: metrics.paneGap) {
                     panes.zIndex(1)
-                    NextSteps(session: session, layout: layout, steps: steps)
+                    NextSteps(session: session, layout: layout, cardToPane: cardToPane)
                 }
             }
             .scrollIndicators(.hidden)
@@ -57,7 +57,7 @@ struct FocusView: View {
         return VStack(spacing: metrics.paneGap) {
             ForEach(now, id: \.self) { step in
                 StepPane(step: step, recipe: recipe, elapsed: e, metrics: metrics, size: size)
-                    .matchedGeometryEffect(id: step, in: steps)
+                    .matchedGeometryEffect(id: step.id, in: cardToPane)
                     // Out as if the page scrolls on, under the header.
                     .transition(.asymmetric(insertion: .takeover, removal: .move(edge: .top).combined(with: .opacity)))
                     // Over the panes it replaces.
@@ -163,7 +163,7 @@ private struct StepPane: View {
 private struct NextSteps: View {
     let session: CookSession
     let layout: CookLayout
-    let steps: Namespace.ID
+    let cardToPane: Namespace.ID
 
     private static let next = "next"
 
@@ -222,7 +222,7 @@ private struct NextSteps: View {
                     // Exactly the strip's width and last, so the strip rests on it.
                     stripSection("Hierna") {
                         // By step, so a step moving on slides over rather than its slot changing text.
-                        ForEach(upcoming.prefix(3), id: \.self) { stripCard($0).growing(into: $0, in: steps) }
+                        ForEach(upcoming.prefix(3), id: \.self) { stripCard($0).growing(into: $0, in: cardToPane) }
                         // Three wide even when fewer are left, so nothing moves as the clock runs.
                         ForEach(min(3, upcoming.count)..<3, id: \.self) { _ in
                             Color.clear.containerRelativeFrame(.horizontal, count: 3, spacing: 14)
@@ -259,7 +259,7 @@ private struct NextSteps: View {
             ForEach(Array(upcoming.prefix(2 + layout.metrics.laterCount).enumerated()), id: \.element) { i, step in
                 NextItem(session: session, step: step, isCard: i < 2)
                     .fixedSize(horizontal: false, vertical: true)
-                    .growing(into: step, in: steps)
+                    .growing(into: step, in: cardToPane)
             }
         }
     }
@@ -340,8 +340,8 @@ private extension AnyTransition {
 
 private extension View {
     /// Grows into the pane of `step` once that's on.
-    func growing(into step: Step, in steps: Namespace.ID) -> some View {
-        matchedGeometryEffect(id: step, in: steps)
+    func growing(into step: Step, in cardToPane: Namespace.ID) -> some View {
+        matchedGeometryEffect(id: step.id, in: cardToPane)
             .transition(.asymmetric(insertion: .opacity, removal: .takeover))
     }
 
