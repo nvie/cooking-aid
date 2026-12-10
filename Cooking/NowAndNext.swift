@@ -43,27 +43,32 @@ struct NowAndNext: View {
     }
 
     /// On an iPhone the page scrolls, so the panes take what they need. On an iPad they share the
-    /// height, scaled down to fit when several steps run at once.
+    /// height, smaller the more steps run at once.
     @ViewBuilder
     private var panes: some View {
         let now = recipe.steps(at: session.elapsed)
         if layout.isPhone {
-            panes(now, size: nil)
+            panes(now, size: nil, metrics: metrics)
         } else {
             GeometryReader { geo in
-                let count = CGFloat(max(1, now.count))
-                let each = (geo.size.height - metrics.paneGap * (count - 1)) / count
-                panes(now, size: CGSize(width: max(1, geo.size.width), height: max(1, each)))
+                let each = paneHeight(count: max(1, now.count), sharing: geo.size.height)
+                // A pane alone has more room, but its text is no larger than with two.
+                let fitted = metrics.fitted(toPaneHeight: min(each, paneHeight(count: 2, sharing: geo.size.height)))
+                panes(now, size: CGSize(width: max(1, geo.size.width), height: each), metrics: fitted)
             }
         }
     }
 
-    /// Each pane gets `size`, or if nil, the room it needs.
-    private func panes(_ now: [Step], size: CGSize?) -> some View {
+    private func paneHeight(count: Int, sharing height: CGFloat) -> CGFloat {
+        max(1, (height - metrics.paneGap(count: count) * CGFloat(count - 1)) / CGFloat(count))
+    }
+
+    /// Each pane gets `size`, or if nil, the room it needs; and is drawn with `paneMetrics`.
+    private func panes(_ now: [Step], size: CGSize?, metrics paneMetrics: CookMetrics) -> some View {
         let e = session.elapsed
-        return VStack(spacing: metrics.paneGap) {
+        return VStack(spacing: size == nil ? metrics.paneGap : metrics.paneGap(count: now.count)) {
             ForEach(now) { step in
-                StepPane(step: step, recipe: recipe, elapsed: e, metrics: metrics, size: size)
+                StepPane(step: step, recipe: recipe, elapsed: e, metrics: paneMetrics, size: size)
                     .growing(outOf: step, in: cardToPane, transition: PaneTransition(step: step, session: session, layout: layout, previously: previously))
             }
             if e >= session.total {
@@ -94,6 +99,7 @@ private struct StepPane: View {
     let step: Step
     let recipe: Recipe
     let elapsed: TimeInterval
+    /// Fitted to the room it has.
     let metrics: CookMetrics
     /// The room it has, or nil to take what it needs (on an iPhone, where cards are as wide as panes).
     let size: CGSize?
@@ -106,15 +112,12 @@ private struct StepPane: View {
                 .scaleEffect(x: step.progress(at: elapsed), anchor: .leading)
                 .frame(height: metrics.progressBar)
             if let size {
-                // Always laid out with the room it needs, then scaled to the room it has: less when
-                // several steps run at once, and while growing out of its card. So its text doesn't
-                // wrap differently on the way.
+                // Always laid out at full size, and scaled while growing out of its card, so its text
+                // doesn't wrap differently on the way.
                 GeometryReader { geo in
-                    let scale = min(1, size.height / metrics.stepPaneHeight)
-                    let width = size.width / scale, height = max(0, size.height - metrics.progressBar) / scale
                     content
-                        .frame(width: width, height: height, alignment: .topLeading)
-                        .scaleEffect(geo.size.width / width, anchor: .topLeading)
+                        .frame(width: size.width, height: max(0, size.height - metrics.progressBar))
+                        .scaleEffect(geo.size.width / size.width, anchor: .topLeading)
                 }
             } else {
                 // As tall as its text, cut off while growing out of its card.
@@ -127,37 +130,53 @@ private struct StepPane: View {
     }
 
     private var content: some View {
-        HStack(alignment: .top, spacing: metrics.stepSpacing) {
-            VStack(alignment: .leading, spacing: metrics.stepSpacing / 2) {
-                Text("\(recipe.laneName(of: step).uppercased()) · \(step.kind.isWarmUp ? "OPWARMEN" : "NU")")
-                    .font(metrics.stepLabel)
-                    .tracking(1.2)
-                    .foregroundStyle(color)
-                Text(step.title)
-                    .font(.system(size: metrics.stepTitle, weight: .semibold))
-                    .tracking(metrics.stepTitleTracking)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.7)
-                    .layoutPriority(1)
+        // One view in either arrangement, so it moves between them.
+        let texts = metrics.stepIsRow
+            ? AnyLayout(HStackLayout(spacing: metrics.stepSpacing))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: metrics.stepSpacing / 2))
+        // In a row, every title is as wide, so the details line up across panes.
+        let titleWidth = metrics.stepIsRow ? size.map { $0.width * 0.32 } : nil
+        return HStack(alignment: metrics.stepIsRow ? .center : .top, spacing: max(12, metrics.stepSpacing)) {
+            texts {
+                VStack(alignment: .leading, spacing: metrics.stepIsRow ? 0 : metrics.stepSpacing / 2) {
+                    Text("\(recipe.laneName(of: step).uppercased()) · \(step.kind.isWarmUp ? "OPWARMEN" : "NU")")
+                        .font(metrics.stepLabel)
+                        .tracking(1.2)
+                        .lineLimit(metrics.stepIsRow ? 1 : nil)
+                        .foregroundStyle(color)
+                    Text(step.title)
+                        .font(.system(size: metrics.stepTitle, weight: .semibold))
+                        .tracking(metrics.stepTitleTracking)
+                        .lineLimit(metrics.stepTitleLines)
+                        .minimumScaleFactor(0.7)
+                }
+                .frame(width: titleWidth, alignment: .leading)
                 if !step.detail.isEmpty {
                     Text(step.detail)
                         .font(metrics.stepDetail)
                         .foregroundStyle(.secondary)
+                        .layoutPriority(1)
                 }
             }
             Spacer(minLength: 0)
             VStack(alignment: .trailing, spacing: 0) {
-                Text("nog").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-                Text(clock(step.remaining(at: elapsed)))
-                    .timer(size: metrics.countdown)
-                    .tracking(metrics.countdownTracking)
-                    .foregroundStyle(color)
-                    .pulsing(step.endsSoon(at: elapsed))
+                if !metrics.stepIsRow {
+                    Text("nog").font(metrics.stepTimerLabel).foregroundStyle(.secondary)
+                }
+                ZStack(alignment: .trailing) {
+                    // In a row, as wide as the longest time, so the details are as wide too.
+                    if metrics.stepIsRow { Text(clock(59 * 60)).hidden() }
+                    Text(clock(step.remaining(at: elapsed)))
+                }
+                .timer(size: metrics.countdown)
+                .tracking(metrics.countdownTracking)
+                .foregroundStyle(color)
+                .pulsing(step.endsSoon(at: elapsed))
             }
             .fixedSize()
         }
         .padding(metrics.stepPadding)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: metrics.stepIsRow ? .leading : .topLeading)
     }
 }
 
