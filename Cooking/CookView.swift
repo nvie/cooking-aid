@@ -36,20 +36,8 @@ struct CookMetrics {
     var footer: EdgeInsets
     var timelineRow: CGFloat
     var timelineLabel: CGFloat
-    // What's going on.
+    // What's going on (its panes: `StepMetrics`).
     var paneGap: CGFloat
-    var stepPadding: EdgeInsets
-    var stepSpacing: CGFloat
-    var stepTimerLabel: Font = .subheadline.weight(.semibold)
-    var stepTitle: CGFloat
-    var stepTitleTracking: CGFloat
-    var stepTitleLines = 2
-    var stepDetail: Font
-    /// In a low pane: the detail beside the title rather than under it, and just the timer.
-    var stepIsRow = false
-    var countdown: CGFloat
-    var countdownTracking: CGFloat
-    var progressBar: CGFloat
     var finished: CGFloat
     /// How many of the steps to come show as cards, and after those, as rows.
     var cardCount: Int
@@ -59,15 +47,11 @@ struct CookMetrics {
         gap: 24, page: EdgeInsets(top: 12, leading: 28, bottom: 20, trailing: 28), title: .title3.weight(.bold),
         clock: 40, clockTotal: 17, cornerRadius: 28,
         playButton: 76, footer: EdgeInsets(top: 22, leading: 28, bottom: 22, trailing: 28), timelineRow: 26, timelineLabel: 118,
-        paneGap: 20, stepPadding: EdgeInsets(top: 20, leading: 32, bottom: 28, trailing: 32), stepSpacing: 24,
-        stepTitle: 52, stepTitleTracking: -1.5, stepDetail: .title3,
-        countdown: 100, countdownTracking: -2, progressBar: 7, finished: 64, cardCount: 2, laterCount: 3
+        paneGap: 20, finished: 64, cardCount: 2, laterCount: 3
     )
 
     static let portrait: CookMetrics = {
         var metrics = CookMetrics.landscape
-        metrics.stepTitle = 46
-        metrics.countdown = 88
         metrics.cardCount = 3
         metrics.laterCount = 0
         return metrics
@@ -77,52 +61,8 @@ struct CookMetrics {
         gap: 14, page: EdgeInsets(top: 4, leading: 14, bottom: 6, trailing: 14), title: .headline,
         clock: 30, clockTotal: 14, cornerRadius: 22,
         playButton: 56, footer: EdgeInsets(top: 14, leading: 14, bottom: 14, trailing: 14), timelineRow: 20, timelineLabel: 20,
-        paneGap: 14, stepPadding: EdgeInsets(top: 16, leading: 18, bottom: 16, trailing: 18), stepSpacing: 12,
-        stepTitle: 26, stepTitleTracking: -0.5, stepDetail: .body,
-        countdown: 44, countdownTracking: -0.5, progressBar: 5, finished: 34, cardCount: 2, laterCount: 2
+        paneGap: 14, finished: 34, cardCount: 2, laterCount: 2
     )
-
-    /// The gap between this many panes sharing the height: closer together from four on.
-    func paneGap(count: Int) -> CGFloat {
-        paneGap * min(1, 3 / CGFloat(max(1, count)))
-    }
-
-    /// With a step's pane made to fit `height`, as when several share an iPad's height. Everything
-    /// in it gets smaller except the detail, to stay readable.
-    func fitted(toPaneHeight height: CGFloat) -> CookMetrics {
-        let scale = min(1, height / 250)
-        var fitted = self
-        fitted.cornerRadius = min(cornerRadius, height * 0.28)
-        fitted.progressBar = min(progressBar, height * 0.07)
-        fitted.stepTimerLabel = stepTimerLabel.scaled(by: max(0.85, scale))
-        fitted.stepTitleTracking = stepTitleTracking * scale
-        fitted.countdownTracking = countdownTracking * scale
-        fitted.stepSpacing = stepSpacing * scale
-        fitted.stepPadding = EdgeInsets(
-            top: stepPadding.top * scale, leading: max(20, stepPadding.leading * scale),
-            bottom: stepPadding.bottom * scale, trailing: max(20, stepPadding.trailing * scale)
-        )
-        fitted.stepTitle = stepTitle * scale
-        fitted.countdown = countdown * scale
-        if height < 180 {
-            // Tight, so a detail of two lines fits.
-            fitted.stepTitle = max(28, height * 0.22)
-            fitted.stepTitleLines = 1
-            fitted.stepSpacing = 4
-            fitted.stepPadding.top = height * 0.06
-            fitted.stepPadding.bottom = height * 0.06
-        }
-        if height < 110 {
-            fitted.stepIsRow = true
-            fitted.stepTitleLines = 2
-            fitted.stepTitle = min(26, max(20, height * 0.34))
-            fitted.countdown = min(48, height * 0.5)
-            fitted.stepSpacing = 16
-            fitted.stepPadding.top = 0
-            fitted.stepPadding.bottom = 0
-        }
-        return fitted
-    }
 }
 
 /// The kooktimer: the recipe's clock and the lists behind two buttons at the top, what's going on
