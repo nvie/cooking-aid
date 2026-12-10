@@ -314,6 +314,7 @@ private struct NextItem: View {
                 }
                 VStack(alignment: .leading, spacing: 3) {
                     Text(step.title)
+                        .strikethrough(step.phase(at: e) == .done)
                         .font(isCard ? .headline : .body)
                         .foregroundStyle(isCard ? .primary : .secondary)
                     if isCard {
