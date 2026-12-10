@@ -42,7 +42,7 @@ struct ScrubTimeline: View {
                     .frame(height: rowHeight)
                 }
             }
-            .frame(width: layout.isPhone ? 20 : 118, alignment: .leading)
+            .frame(width: layout.metrics.timelineLabel, alignment: .leading)
             GeometryReader { geo in
                 tracks(width: geo.size.width)
             }
