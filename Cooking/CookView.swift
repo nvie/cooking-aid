@@ -74,7 +74,7 @@ struct CookMetrics {
         gap: 24, page: EdgeInsets(top: 12, leading: 28, bottom: 20, trailing: 28), title: .title3.weight(.bold),
         clock: 40, clockTotal: 17, cornerRadius: 28,
         playButton: 76, footer: EdgeInsets(top: 22, leading: 28, bottom: 22, trailing: 28), timelineRow: 26,
-        paneGap: 20, stepPaneHeight: 250, stepPadding: EdgeInsets(top: 28, leading: 32, bottom: 20, trailing: 32), stepSpacing: 24,
+        paneGap: 20, stepPaneHeight: 250, stepPadding: EdgeInsets(top: 20, leading: 32, bottom: 28, trailing: 32), stepSpacing: 24,
         stepLabel: .subheadline.weight(.bold), stepTitle: 52, stepTitleTracking: -1.5, stepDetail: .title3,
         countdown: 100, countdownTracking: -2, progressBar: 10, finished: 64,
         stationGap: 16, stationPadding: 22, stationSpacing: 16, stationCornerRadius: 26, ring: 180, stationTitle: 24,
@@ -386,6 +386,15 @@ private struct Pulse: ViewModifier {
 }
 
 /// A length of time: `30 s`, `2 min`, `7,5 min`.
-func duration(_ seconds: TimeInterval) -> String {
-    seconds < 60 ? "\(Int(seconds)) s" : "\((seconds / 60).formatted(.number.locale(Locale(identifier: "nl")))) min"
+func duration(_ seconds: TimeInterval) -> String { durationSpellings(seconds)[0] }
+
+/// The ways to write a length of time, longest first: `7,5 min`, `7,5m`, `7,5`; or `30 s`, `30s`.
+/// A bare number reads as minutes, so seconds always keep their unit.
+func durationSpellings(_ seconds: TimeInterval) -> [String] {
+    if seconds < 60 {
+        let s = Int(seconds)
+        return ["\(s) s", "\(s)s"]
+    }
+    let m = (seconds / 60).formatted(.number.locale(Locale(identifier: "nl")))
+    return ["\(m) min", "\(m)m", m]
 }

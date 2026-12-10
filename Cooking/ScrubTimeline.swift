@@ -61,9 +61,8 @@ struct ScrubTimeline: View {
         return ZStack(alignment: .topLeading) {
             ForEach(Array(recipe.lanes.enumerated()), id: \.element.id) { row, lane in
                 ForEach(recipe.steps.filter { $0.lane == lane.id }, id: \.self) { step in
-                    bar(step)
-                        .frame(width: max(2, x(step.durationSeconds) - 2), height: rowHeight - 6)
-                        .opacity(Self.opacity(step.phase(at: e)))
+                    StepBar(step: step, color: recipe.colors.color(step.kind.tone), phase: step.phase(at: e), height: rowHeight - 6)
+                        .frame(width: max(2, x(step.durationSeconds) - 2))
                         .offset(x: x(step.startSeconds), y: CGFloat(row) * rowHeight + 3)
                 }
             }
@@ -115,24 +114,6 @@ struct ScrubTimeline: View {
         .sensoryFeedback(.selection, trigger: scrub.snapPoint?.seconds) { _, new in new != nil }
     }
 
-    @ViewBuilder
-    private func bar(_ step: Step) -> some View {
-        let color = recipe.colors.color(step.kind.tone), shape = RoundedRectangle(cornerRadius: 5)
-        if step.kind.isWarmUp {
-            shape.strokeBorder(color, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
-        } else {
-            shape.fill(color)
-        }
-    }
-
-    private static func opacity(_ phase: StepPhase) -> Double {
-        switch phase {
-        case .upcoming: 0.55
-        case .now: 1
-        case .done: 0.28
-        }
-    }
-
     /// While dragging: the time; at a snap point instead, which step starts there (and how long it
     /// takes) or ends there.
     private func scrubLabel(_ e: TimeInterval) -> String? {
@@ -147,6 +128,65 @@ struct ScrubTimeline: View {
             } else {
                 clock(e)
             }
+        }
+    }
+}
+
+/// One step on the timeline, as long as it's given room for, with how long it takes if that's fixed.
+private struct StepBar: View {
+    let step: Step
+    let color: Color
+    let phase: StepPhase
+    let height: CGFloat
+
+    var body: some View {
+        shape
+            .opacity(opacity)
+            .overlay {
+                if step.duration == .fixed, !step.kind.isWarmUp { durationLabel }
+            }
+            .frame(height: height)
+    }
+
+    @ViewBuilder
+    private var shape: some View {
+        let shape = RoundedRectangle(cornerRadius: 5)
+        if step.kind.isWarmUp {
+            shape.strokeBorder(color, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+        } else {
+            shape.fill(color)
+        }
+    }
+
+    private var opacity: Double {
+        switch phase {
+        case .upcoming: 0.55
+        case .now: 1
+        case .done: 0.28
+        }
+    }
+
+    /// The longest spelling the bar has room for; nothing if it has room for none.
+    private var durationLabel: some View {
+        ViewThatFits(in: .horizontal) {
+            ForEach(durationSpellings(step.durationSeconds), id: \.self) {
+                Text($0).padding(.horizontal, 1)
+            }
+            Color.clear
+        }
+        .font(.system(size: height * 0.6, weight: .semibold).monospacedDigit())
+        .lineLimit(1)
+        .foregroundStyle(labelColor)
+    }
+
+    /// Reads on the bar at its `opacity`: on a faded bar, a deeper shade of its own colour (a
+    /// lighter one in dark mode).
+    private var labelColor: Color {
+        let shade = color.mix(with: .primary, by: 0.5)
+        return switch phase {
+        case .upcoming: shade
+        case .now: Color(.systemBackground)
+        case .done: shade.opacity(0.7)
         }
     }
 }
