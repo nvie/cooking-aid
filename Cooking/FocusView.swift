@@ -165,8 +165,8 @@ private struct StepPane: View {
 
 private extension CookLayout {
     /// Of the steps to come, the ones that show.
-    func cards(_ upcoming: [Step]) -> ArraySlice<Step> {
-        upcoming.prefix(self == .portrait ? NextSteps.stripCards : 2 + metrics.laterCount)
+    func shown(_ upcoming: [Step]) -> ArraySlice<Step> {
+        upcoming.prefix(metrics.cardCount + metrics.laterCount)
     }
 }
 
@@ -180,9 +180,8 @@ private struct NextSteps: View {
     let cardToPane: Namespace.ID
 
     private static let next = "next"
-    /// The strip shows this many cards at a time.
-    static let stripCards = 3
     private static let stripSpacing: CGFloat = 14
+    private var cardCount: Int { layout.metrics.cardCount }
 
     var body: some View {
         let e = session.elapsed
@@ -232,9 +231,9 @@ private struct NextSteps: View {
                     // Exactly the strip's width and last, so the strip rests on it.
                     stripSection("Hierna") {
                         // By step, so a step moving on slides over rather than its slot changing text.
-                        ForEach(layout.cards(upcoming)) { stripCard($0).growing(into: $0, in: cardToPane) }
+                        ForEach(layout.shown(upcoming)) { stripCard($0).growing(into: $0, in: cardToPane) }
                         // As wide even when fewer are left, so nothing moves as the clock runs.
-                        ForEach(min(Self.stripCards, upcoming.count)..<Self.stripCards, id: \.self) { _ in
+                        ForEach(min(cardCount, upcoming.count)..<cardCount, id: \.self) { _ in
                             stripSlot(Color.clear)
                         }
                     }
@@ -270,7 +269,7 @@ private struct NextSteps: View {
 
     /// As wide as a card in the strip.
     private func stripSlot(_ content: some View) -> some View {
-        content.containerRelativeFrame(.horizontal, count: Self.stripCards, spacing: Self.stripSpacing)
+        content.containerRelativeFrame(.horizontal, count: cardCount, spacing: Self.stripSpacing)
     }
 
     /// Under HIERNA: the next two as cards, a few more as rows. One list by step, so a step moving
@@ -278,8 +277,8 @@ private struct NextSteps: View {
     private func next(_ upcoming: [Step]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionLabel("Hierna").padding(.leading, 4)
-            ForEach(Array(layout.cards(upcoming).enumerated()), id: \.element.id) { i, step in
-                NextItem(session: session, step: step, isCard: i < 2)
+            ForEach(Array(layout.shown(upcoming).enumerated()), id: \.element.id) { i, step in
+                NextItem(session: session, step: step, isCard: i < cardCount)
                     .fixedSize(horizontal: false, vertical: true)
                     .growing(into: step, in: cardToPane)
             }
@@ -392,7 +391,7 @@ private struct PaneTransition: Transition {
     /// Where the step is at a moment it's not on.
     private func place(at seconds: TimeInterval) -> Place {
         if step.phase(at: seconds) == .done { return .above }
-        return layout.cards(session.recipe.upcomingSteps(after: seconds)).contains(step) ? .card : .below
+        return layout.shown(session.recipe.upcomingSteps(after: seconds)).contains(step) ? .card : .below
     }
 
     func body(content: Content, phase: TransitionPhase) -> some View {

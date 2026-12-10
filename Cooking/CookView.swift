@@ -51,7 +51,8 @@ struct CookMetrics {
     var countdownTracking: CGFloat
     var progressBar: CGFloat
     var finished: CGFloat
-    /// How many rows of steps to come, under the cards.
+    /// How many of the steps to come show as cards, and after those, as rows.
+    var cardCount: Int
     var laterCount: Int
 
     static let landscape = CookMetrics(
@@ -60,13 +61,15 @@ struct CookMetrics {
         playButton: 76, footer: EdgeInsets(top: 22, leading: 28, bottom: 22, trailing: 28), timelineRow: 26, timelineLabel: 118,
         paneGap: 20, stepPaneHeight: 250, stepPadding: EdgeInsets(top: 20, leading: 32, bottom: 28, trailing: 32), stepSpacing: 24,
         stepLabel: .subheadline.weight(.bold), stepTitle: 52, stepTitleTracking: -1.5, stepDetail: .title3,
-        countdown: 100, countdownTracking: -2, progressBar: 10, finished: 64, laterCount: 3
+        countdown: 100, countdownTracking: -2, progressBar: 10, finished: 64, cardCount: 2, laterCount: 3
     )
 
     static let portrait: CookMetrics = {
         var metrics = CookMetrics.landscape
         metrics.stepTitle = 46
         metrics.countdown = 88
+        metrics.cardCount = 3
+        metrics.laterCount = 0
         return metrics
     }()
 
@@ -76,7 +79,7 @@ struct CookMetrics {
         playButton: 56, footer: EdgeInsets(top: 14, leading: 14, bottom: 14, trailing: 14), timelineRow: 20, timelineLabel: 20,
         paneGap: 14, stepPaneHeight: 140, stepPadding: EdgeInsets(top: 16, leading: 18, bottom: 16, trailing: 18), stepSpacing: 12,
         stepLabel: .caption.weight(.bold), stepTitle: 26, stepTitleTracking: -0.5, stepDetail: .body,
-        countdown: 44, countdownTracking: -0.5, progressBar: 6, finished: 34, laterCount: 2
+        countdown: 44, countdownTracking: -0.5, progressBar: 6, finished: 34, cardCount: 2, laterCount: 2
     )
 }
 
