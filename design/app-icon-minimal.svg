@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" fill="#1F3A2B"/>
+
+  <!-- Tomato slice: skin, flesh, seed chambers split by walls that meet at the core -->
+  <g transform="translate(390 530) rotate(12)">
+    <circle r="250" fill="#E5482F"/>
+    <circle r="222" fill="#F2674B"/>
+    <circle r="172" fill="#FFAE95"/>
+    <g stroke="#F2674B" stroke-width="40" stroke-linecap="round">
+      <line x1="0" y1="0" x2="0" y2="-180"/>
+      <line x1="0" y1="0" x2="171" y2="56"/>
+      <line x1="0" y1="0" x2="106" y2="146"/>
+      <line x1="0" y1="0" x2="-106" y2="146"/>
+      <line x1="0" y1="0" x2="-171" y2="56"/>
+    </g>
+    <circle r="54" fill="#F2674B"/>
+    <g fill="#FFE7B8">
+      <ellipse cx="-62" cy="-110" rx="10" ry="16" transform="rotate(-30 -62 -110)"/>
+      <ellipse cx="62" cy="-110" rx="10" ry="16" transform="rotate(30 62 -110)"/>
+      <ellipse cx="122" cy="-20" rx="10" ry="16" transform="rotate(80 122 -20)"/>
+      <ellipse cx="-122" cy="-20" rx="10" ry="16" transform="rotate(-80 -122 -20)"/>
+      <ellipse cx="108" cy="72" rx="10" ry="16" transform="rotate(125 108 72)"/>
+      <ellipse cx="-108" cy="72" rx="10" ry="16" transform="rotate(-125 -108 72)"/>
+      <ellipse cx="0" cy="128" rx="16" ry="10"/>
+    </g>
+  </g>
+
+  <!-- Knife, standing tip-up to the right of the slice -->
+  <g transform="rotate(12 780 512)">
+    <path d="M830 120 L830 600 L720 600 L720 390 Q726 230 830 120 Z" fill="#E6E8E6"/>
+    <rect x="726" y="590" width="98" height="300" rx="32" fill="#26292B"/>
+    <circle cx="775" cy="680" r="11" fill="#9AA0A3"/>
+    <circle cx="775" cy="800" r="11" fill="#9AA0A3"/>
+  </g>
+</svg>
