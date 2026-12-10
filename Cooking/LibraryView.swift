@@ -2,7 +2,8 @@ import CookingCore
 import SwiftUI
 import UIKit
 
-/// Home: every imported recipe. Recipes come in by pasting the skill's JSON.
+/// Home: every imported recipe, the one being cooked at the top. Recipes come in by pasting the
+/// skill's JSON.
 struct LibraryView: View {
     @Environment(RecipeLibrary.self) private var library
     @Environment(Kitchen.self) private var kitchen
@@ -11,20 +12,25 @@ struct LibraryView: View {
     /// A recipe that asks before it opens (`DevBuild.asksBeforeOpening`), while it asks.
     @State private var guarding: LibraryEntry?
 
+    private var cooking: LibraryEntry? {
+        library.entries.first { $0.recipe.flatMap(kitchen.unfinished) != nil }
+    }
+
     var body: some View {
+        let cooking = cooking
+        let others = library.entries.filter { $0.id != cooking?.id }
         NavigationStack(path: $path) {
             List {
-                ForEach(library.entries) { entry in
-                    row(entry)
-                        .contextMenu {
-                            Button("Kopieer JSON", systemImage: "doc.on.doc") { UIPasteboard.general.string = entry.text }
-                            Button("Verwijder", systemImage: "trash", role: .destructive) { library.delete(entry.id) }
-                        }
-                }
-                .onDelete { offsets in
-                    for id in offsets.map({ library.entries[$0].id }) { library.delete(id) }
+                if let cooking {
+                    Section("Nu aan het koken") { rows([cooking]) }
+                    if !others.isEmpty {
+                        Section("Andere recepten") { rows(others) }
+                    }
+                } else {
+                    rows(others)
                 }
             }
+            .animation(.default, value: cooking?.id)
             .overlay {
                 if library.entries.isEmpty {
                     ContentUnavailableView {
@@ -89,6 +95,19 @@ struct LibraryView: View {
         }
     }
 
+    private func rows(_ entries: [LibraryEntry]) -> some View {
+        ForEach(entries) { entry in
+            row(entry)
+                .contextMenu {
+                    Button("Kopieer JSON", systemImage: "doc.on.doc") { UIPasteboard.general.string = entry.text }
+                    Button("Verwijder", systemImage: "trash", role: .destructive) { library.delete(entry.id) }
+                }
+        }
+        .onDelete { offsets in
+            for id in offsets.map({ entries[$0].id }) { library.delete(id) }
+        }
+    }
+
     @ViewBuilder
     private func row(_ entry: LibraryEntry) -> some View {
         switch entry.content {
@@ -127,8 +146,11 @@ struct LibraryView: View {
 private struct RecipeRow: View {
     let recipe: Recipe
     let entry: LibraryEntry
+    @Environment(Kitchen.self) private var kitchen
 
     var body: some View {
+        let cooking = kitchen.unfinished(recipe)
+        let subtitle = cooking?.status(total: recipe.totalSeconds) ?? recipe.subtitle
         HStack(spacing: 14) {
             RoundedRectangle(cornerRadius: 11)
                 .fill(Color(recipe.colors.band))
@@ -145,8 +167,8 @@ private struct RecipeRow: View {
                 }
             VStack(alignment: .leading, spacing: 2) {
                 Text(recipe.title).font(.headline)
-                if !recipe.subtitle.isEmpty {
-                    Text(recipe.subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                if !subtitle.isEmpty {
+                    Text(subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                 }
                 HStack(spacing: 6) {
                     ForEach(recipe.lanes) { Image(systemName: $0.icon.systemImage) }
@@ -156,7 +178,11 @@ private struct RecipeRow: View {
                 .foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
-            CopyJSONButton(text: entry.text)
+            if let cooking {
+                TimeLeft(recipe: recipe, playback: cooking)
+            } else {
+                CopyJSONButton(text: entry.text)
+            }
         }
         .padding(.vertical, 4)
     }
@@ -166,6 +192,20 @@ private struct RecipeRow: View {
         guard minutes >= 60 else { return ("\(minutes)", "min") }
         let rest = minutes % 60
         return ("\(minutes / 60)u", rest == 0 ? "" : "\(rest)m")
+    }
+}
+
+/// Counts down to when a recipe being cooked is ready.
+private struct TimeLeft: View {
+    @Environment(Kitchen.self) private var kitchen
+    let recipe: Recipe
+    let playback: Playback
+
+    var body: some View {
+        Text(clock(recipe.totalSeconds - kitchen.elapsed(playback, in: recipe)))
+            .timer(size: 34)
+            .foregroundStyle(recipe.colors.color(.heat))
+            .fixedSize()
     }
 }
 

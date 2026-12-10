@@ -12,6 +12,9 @@ that earlier builds can't read.
 - The recipe list shows each recipe's colour, how long it takes (`45 min`, or
   `2u 34m` from an hour on), the stations it uses and its format version. A
   button copies a recipe's JSON, so you can change it and paste it back in.
+- The recipe you're cooking is at the top of the list, with a timer counting
+  down to when it's ready. You cook one recipe at a time: starting another ends
+  it. A recipe you left paused or finished starts over after six hours.
 - A recipe that can't be read stays in the list with a cross, and one that
   needs a newer app with a question mark, instead of disappearing.
 - Press play and a red line runs across the timeline. Drag it to go anywhere
@@ -24,6 +27,6 @@ that earlier builds can't read.
 - On an iPad, scroll back past Hierna to see what's on now (Nu) and what's done
   (Klaar, crossed out). Moving the clock brings you back to Hierna.
 - All timers tick at the same moment, a beep sounds at every step's start, and
-  the screen stays on while you cook.
+  the screen stays on while you cook, also when you're back in the list.
 - Ingredients and notes, and every step in order, are a tap away.
 - Layouts for the iPad on its side, the iPad upright and the iPhone.
