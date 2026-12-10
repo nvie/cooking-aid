@@ -13,7 +13,7 @@ Turns a recipe into one JSON value (the "R" value) that Vincent pastes into his 
 
 Strict JSON: double quotes, no comments, no trailing commas. The app rejects anything that doesn't follow these rules, so check every one.
 
-- `version`: always `1`.
+- `version`: always `2`.
 - `id`: a random lowercase UUID (v4). Generate it with code, for example `python3 -c 'import uuid; print(uuid.uuid4())'`. Never make one up by hand, and never reuse one from another recipe. When you revise a recipe you made earlier in the conversation, keep its `id`: importing a recipe with an `id` the app already has replaces that recipe.
 - `language`: the language the recipe is written in, as a language code: `"nl"` (or `"en"`, `"de"`, …, with a region where it matters, like `"en-GB"`). Write the recipe in Dutch (`"nl"`) unless he asks for another language.
 - `title`: the recipe's name.
@@ -23,13 +23,16 @@ Strict JSON: double quotes, no comments, no trailing commas. The app rejects any
 - `lanes`: `[{ "id", "name", "icon" }]`, top to bottom. `id` is a short key the steps refer to, unique within the recipe.
 - `ingredients`: `[{ "name", "amount" }]`, e.g. `{ "name": "gnocchi", "amount": "800 g" }`. `amount` may be words ("naar smaak", "scheutje").
 - `notes`: tips, variations and settings, one string each. May be empty.
-- `steps`: `[{ "lane", "kind", "start", "end", "label", "title", "detail" }]`:
+- `steps`: `[{ "id", "lane", "kind", "start", "end", "label", "title", "detail", "after", "duration" }]`:
+  - `id`: a short key for the step, unique within the recipe: lowercase letters, digits and single dashes, made from the title (`"uien-fruiten"`; a second "Uien fruiten" becomes `"uien-fruiten-2"`).
   - `lane`: a lane's `id`.
   - `kind`: one of the step kinds below.
   - `start`, `end`: minutes from the start of the recipe. Halves are fine (`22.5`), and so are other fractions. `end` must be greater than `start`. The recipe's total time is where the last step ends.
   - `label`: short text on the bar. Use `""` if the bar is under about 1.5 min.
   - `title`: the step, short and in the imperative ("Chorizo aanbakken").
   - `detail`: the instruction, with amounts.
+  - `after`: the `id`s of steps on other lanes that must be done before this one can start, like the chopped onions before frying them, or everything that goes on the plate before serving. A step always waits for the one before it on its own lane, so leave those out. Every step listed must end at or before this one's `start`. `[]` when it waits for nothing on another lane.
+  - `duration`: `"fixed"` when the recipe sets how long it takes and running over would spoil it (pasta 10 min, oven 25 min, chicken 5 min until done); `"estimate"` when it's a guess that may take longer without harm (cutting, heating up, frying until golden, assembling, serving). `boil` steps are always `"fixed"`; `prep`, `preheat`, `bringToBoil` and `serve` steps are always `"estimate"`; decide per `cook` step.
 
 Bars in the same lane must not overlap (one may start exactly where the previous one ends). Split a long bar when an action falls in the middle of it, for example "omschudden".
 
@@ -70,7 +73,7 @@ Give every recipe its own palette, taken from the dish. No colour may be red or 
 
 ## Output
 
-- Before replying, check the JSON with code: it parses, every step's `lane` exists, `end > start`, and bars in a lane don't overlap.
+- Before replying, check the JSON with code: it parses, every step's `lane` exists, `end > start`, bars in a lane don't overlap, step `id`s are unique, and every `after` names a step on another lane that ends at or before this step's `start`.
 - Reply in Dutch:
   - the recipe as a single ```json code block, so he can copy it in one tap (nothing else in that block)
   - then briefly: a line on the timeline choices (total time, what overlaps), the estimates you made, and any inconsistencies in the recipe (amounts or names that differ between the ingredient list and the steps, tips that point to the wrong step)

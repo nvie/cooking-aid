@@ -5,8 +5,20 @@ import Foundation
 /// This is the "R" value the kooktimer skill produces, as JSON. Its format is described in
 /// `skill/kooktimer/SKILL.md`; `skill/kooktimer/example.json` is a complete example.
 public struct Recipe: Hashable, Sendable, Identifiable {
-    /// The format version this code reads and writes (the `version` key).
-    public static let formatVersion = 1
+    /// The format version this app reads and writes (the `version` key). Older ones are migrated
+    /// up on reading (`migrations`); newer ones aren't read.
+    ///
+    /// Anything new in what's stored raises it, an optional key too: an app that doesn't know a key
+    /// drops it when it writes the recipe again, and a newer version is the only thing that keeps
+    /// that app from reading it.
+    public static let formatVersion = 2
+
+    /// The format version the last TestFlight build reads and writes: what the recipes on devices
+    /// running it are in. `formatVersion` runs ahead of it on `main` and on branches, so a dev build
+    /// can tell a recipe TestFlight still reads from one it no longer would. Shipping a TestFlight
+    /// build raises it to `formatVersion` first (README, "Shipping a TestFlight build"); it's never
+    /// newer than `formatVersion` (`scripts/check-format-version`).
+    public static let lastTestFlightVersion = 1
 
     /// A random UUID, lowercase. Importing a recipe with an existing id replaces that recipe, so a
     /// revision of a recipe keeps its id.
@@ -77,7 +89,10 @@ public struct Ingredient: Codable, Equatable, Hashable, Sendable {
     }
 }
 
-public struct Step: Equatable, Hashable, Sendable {
+public struct Step: Equatable, Hashable, Sendable, Identifiable {
+    /// A short key, unique within the recipe, in lowercase letters, digits and dashes
+    /// (`uien-fruiten`). Other steps' `after` refer to it.
+    public var id: String
     public var lane: String
     public var kind: Kind
     /// Minutes from the start of the recipe.
@@ -88,8 +103,17 @@ public struct Step: Equatable, Hashable, Sendable {
     public var title: String
     /// The full instruction, with amounts.
     public var detail: String
+    /// The steps on other lanes that must be done before this one starts (a step always waits for
+    /// the one before it on its own lane). Every one of them ends at or before this one's `start`.
+    public var after: [String]
+    /// Whether the recipe fixes how long it takes, or it's an estimate that may run over.
+    public var duration: Duration
 
-    public init(lane: String, kind: Kind, start: Double, end: Double, label: String = "", title: String, detail: String = "") {
+    public init(
+        id: String, lane: String, kind: Kind, start: Double, end: Double, label: String = "", title: String, detail: String = "",
+        after: [String] = [], duration: Duration = .estimate
+    ) {
+        self.id = id
         self.lane = lane
         self.kind = kind
         self.start = start
@@ -97,9 +121,16 @@ public struct Step: Equatable, Hashable, Sendable {
         self.label = label
         self.title = title
         self.detail = detail
+        self.after = after
+        self.duration = duration
     }
 
-    public var duration: Double { end - start }
+    public enum Duration: String, Codable, CaseIterable, Sendable {
+        /// Set by the recipe: pasta for 10 minutes, the oven for 25. It never runs over.
+        case fixed
+        /// A guess: cutting, frying until golden, heating up. It takes as long as it takes.
+        case estimate
+    }
 
     public enum Kind: String, Codable, CaseIterable, Sendable {
         /// Cutting and other mise en place.
@@ -213,6 +244,7 @@ extension Recipe: Codable {
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        // `parse` migrates an older version up first, and turns a newer one away.
         let version = try c.decode(Int.self, forKey: .version)
         guard version == Recipe.formatVersion else {
             throw RecipeError.unsupportedVersion(version)
@@ -247,11 +279,12 @@ extension Recipe: Codable {
 
 extension Step: Codable {
     private enum CodingKeys: String, CodingKey {
-        case lane, kind, start, end, label, title, detail
+        case id, lane, kind, start, end, label, title, detail, after, duration
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
         lane = try c.decode(String.self, forKey: .lane)
         kind = try c.decode(Kind.self, forKey: .kind)
         start = try c.decode(Double.self, forKey: .start)
@@ -259,6 +292,8 @@ extension Step: Codable {
         label = try c.decodeIfPresent(String.self, forKey: .label) ?? ""
         title = try c.decode(String.self, forKey: .title)
         detail = try c.decodeIfPresent(String.self, forKey: .detail) ?? ""
+        after = try c.decode([String].self, forKey: .after)
+        duration = try c.decode(Duration.self, forKey: .duration)
     }
 }
 
@@ -272,7 +307,7 @@ public enum RecipeError: Error, Equatable, CustomStringConvertible {
     public var description: String {
         switch self {
         case .notJSON: "This is not a recipe (no JSON found)."
-        case .unsupportedVersion(let v): "Unsupported recipe format version \(v) (this app reads version \(Recipe.formatVersion))."
+        case .unsupportedVersion(let v): "Unsupported recipe format version \(v) (this app reads up to version \(Recipe.formatVersion))."
         case .invalid(let reason): reason
         }
     }
@@ -285,7 +320,7 @@ extension Recipe {
         guard trimmed.hasPrefix("{"), let data = trimmed.data(using: .utf8) else { throw .notJSON }
         let recipe: Recipe
         do {
-            recipe = try JSONDecoder().decode(Recipe.self, from: data)
+            recipe = try JSONDecoder().decode(Recipe.self, from: migrated(data))
         } catch let error as RecipeError {
             throw error
         } catch let error as DecodingError {
@@ -329,11 +364,38 @@ extension Recipe {
             }
             if step.end <= step.start { throw .invalid("\(name) must end after it starts.") }
         }
+        var byID: [String: Step] = [:]
+        for (i, step) in steps.enumerated() {
+            if !Self.isStepID(step.id) {
+                throw .invalid("Step \(i + 1) (\"\(step.title)\") has id \"\(step.id)\": use lowercase letters, digits and dashes, like \"uien-fruiten\".")
+            }
+            if byID.updateValue(step, forKey: step.id) != nil { throw .invalid("Step id \"\(step.id)\" is used twice.") }
+        }
+        for step in steps {
+            for id in step.after {
+                guard let before = byID[id] else {
+                    throw .invalid("\"\(step.id)\" is after \"\(id)\", which isn't a step.")
+                }
+                if before.id == step.id { throw .invalid("\"\(step.id)\" is after itself.") }
+                if before.end > step.start {
+                    throw .invalid("\"\(step.id)\" is after \"\(id)\", but starts before it ends.")
+                }
+            }
+            if Set(step.after).count != step.after.count { throw .invalid("\"\(step.id)\" names a step in after twice.") }
+        }
         for lane in lanes {
             let onLane = steps.filter { $0.lane == lane.id }.sorted { $0.start < $1.start }
             for (a, b) in zip(onLane, onLane.dropFirst()) where b.start < a.end {
                 throw .invalid("\"\(a.title)\" and \"\(b.title)\" overlap on lane \"\(lane.id)\".")
             }
+        }
+    }
+
+    /// Lowercase letters and digits, in words joined by single dashes.
+    private static func isStepID(_ id: String) -> Bool {
+        let words = id.split(separator: "-", omittingEmptySubsequences: false)
+        return !id.isEmpty && words.allSatisfy { word in
+            !word.isEmpty && word.allSatisfy { $0.isASCII && ($0.isLowercase || $0.isNumber) }
         }
     }
 

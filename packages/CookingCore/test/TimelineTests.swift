@@ -12,11 +12,11 @@ private let recipe = Recipe(
     title: "Test",
     lanes: [board, pan],
     steps: [
-        Step(lane: "pan", kind: .preheat, start: 1, end: 2, title: "Opwarmen"),
-        Step(lane: "pan", kind: .cook, start: 2, end: 9.5, title: "Bakken"),
-        Step(lane: "board", kind: .prep, start: 0, end: 2, title: "Snijden"),
-        Step(lane: "board", kind: .prep, start: 2, end: 3, title: "Raspen"),
-        Step(lane: "board", kind: .serve, start: 9.5, end: 10, title: "Serveren"),
+        Step(id: "opwarmen", lane: "pan", kind: .preheat, start: 1, end: 2, title: "Opwarmen"),
+        Step(id: "bakken", lane: "pan", kind: .cook, start: 2, end: 9.5, title: "Bakken"),
+        Step(id: "snijden", lane: "board", kind: .prep, start: 0, end: 2, title: "Snijden"),
+        Step(id: "raspen", lane: "board", kind: .prep, start: 2, end: 3, title: "Raspen"),
+        Step(id: "serveren", lane: "board", kind: .serve, start: 9.5, end: 10, title: "Serveren", after: ["bakken"]),
     ]
 )
 
@@ -43,7 +43,7 @@ private let recipe = Recipe(
 }
 
 @Test func stepTimesAreWholeSeconds() {
-    let step = Step(lane: "pan", kind: .cook, start: 0.1, end: 0.35, title: "Kort")
+    let step = Step(id: "kort", lane: "pan", kind: .cook, start: 0.1, end: 0.35, title: "Kort")
     #expect(step.startSeconds == 6)
     #expect(step.endSeconds == 21)
     #expect(step.durationSeconds == 15)
