@@ -17,9 +17,12 @@ that earlier builds can't read.
 - Press play and a red line runs across the timeline. Drag it to go anywhere
   in the recipe: it snaps to where steps start and end.
 - See what to do now, large, with a countdown per step, and what comes
-  next. Tap a step to go there; the clock counts through to it.
-- On an iPad on its side, scroll up past Hierna to see what's on now (Nu) and
-  what's done (Klaar). Moving the clock brings you back to Hierna.
+  next. Tap a step to go there: its card grows to full size, and the clock
+  counts through to it.
+- The next steps say in how many minutes they start, and only count down in
+  the last minute.
+- On an iPad, scroll back past Hierna to see what's on now (Nu) and what's done
+  (Klaar, crossed out). Moving the clock brings you back to Hierna.
 - All timers tick at the same moment, a beep sounds at every step's start, and
   the screen stays on while you cook.
 - Ingredients and notes, and every step in order, are a tap away.
