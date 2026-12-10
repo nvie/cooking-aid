@@ -179,7 +179,6 @@ private struct NextSteps: View {
     let layout: CookLayout
     let cardToPane: Namespace.ID
 
-    private static let next = "next"
     private static let stripSpacing: CGFloat = 14
     private var cardCount: Int { layout.metrics.cardCount }
 
@@ -199,51 +198,45 @@ private struct NextSteps: View {
 
     /// Done, now and next, top to bottom, resting on next.
     private func column(earlier: [StepGroup], upcoming: [Step]) -> some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    ForEach(earlier) { group in
-                        SectionLabel(group.label).padding(.leading, 4)
-                        ForEach(group.steps) { NextItem(session: session, step: $0, isCard: false).transition(.late) }
-                    }
-                    // Exactly the panel's height and last, so the panel rests on it: the earlier
-                    // steps are above, out of view until scrolled to.
-                    next(upcoming)
-                        .containerRelativeFrame(.vertical, alignment: .top)
-                        .id(Self.next)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(earlier) { group in
+                    SectionLabel(group.label).padding(.leading, 4)
+                    ForEach(group.steps) { NextItem(session: session, step: $0, isCard: false).transition(.late) }
                 }
+                // Exactly the panel's height and last, so the panel rests on it: the earlier
+                // steps are above, out of view until scrolled to.
+                next(upcoming)
+                    .containerRelativeFrame(.vertical, alignment: .top)
             }
-            .scrollIndicators(.hidden)
-            .resting(on: Self.next, at: .bottom, proxy: proxy, after: session.lastMove)
         }
+        .scrollIndicators(.hidden)
+        .modifier(RestingAtEnd(axis: .vertical, move: session.lastMove))
     }
 
     /// Done, now and next, left to right, three cards wide, resting on next.
     private func strip(earlier: [StepGroup], upcoming: [Step]) -> some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal) {
-                HStack(alignment: .top, spacing: Self.stripSpacing) {
-                    ForEach(earlier) { group in
-                        stripSection(group.label) {
-                            ForEach(group.steps) { stripCard($0).transition(.late) }
-                        }
+        ScrollView(.horizontal) {
+            HStack(alignment: .top, spacing: Self.stripSpacing) {
+                ForEach(earlier) { group in
+                    stripSection(group.label) {
+                        ForEach(group.steps) { stripCard($0).transition(.late) }
                     }
-                    // Exactly the strip's width and last, so the strip rests on it.
-                    stripSection("Hierna") {
-                        // By step, so a step moving on slides over rather than its slot changing text.
-                        ForEach(layout.shown(upcoming)) { stripCard($0).growing(into: $0, in: cardToPane) }
-                        // As wide even when fewer are left, so nothing moves as the clock runs.
-                        ForEach(min(cardCount, upcoming.count)..<cardCount, id: \.self) { _ in
-                            stripSlot(Color.clear)
-                        }
-                    }
-                    .id(Self.next)
                 }
-                .fixedSize(horizontal: false, vertical: true)
+                // Exactly the strip's width and last, so the strip rests on it.
+                stripSection("Hierna") {
+                    // By step, so a step moving on slides over rather than its slot changing text.
+                    ForEach(layout.shown(upcoming)) { stripCard($0).growing(into: $0, in: cardToPane) }
+                    // As wide even when fewer are left, so nothing moves as the clock runs.
+                    ForEach(min(cardCount, upcoming.count)..<cardCount, id: \.self) { _ in
+                        stripSlot(Color.clear)
+                    }
+                }
             }
-            .scrollIndicators(.hidden)
-            .resting(on: Self.next, at: .trailing, proxy: proxy, after: session.lastMove)
+            .fixedSize(horizontal: false, vertical: true)
         }
+        .scrollIndicators(.hidden)
+        .modifier(RestingAtEnd(axis: .horizontal, move: session.lastMove))
     }
 
     /// Cards under a label that stays in view as they scroll by, and fades as they push it out.
@@ -429,14 +422,24 @@ private extension View {
     func fadedWhenDone(_ step: Step, at seconds: TimeInterval) -> some View {
         opacity(step.phase(at: seconds) == .done ? 0.55 : 1)
     }
+}
 
-    /// A scroll view that rests on `target`, the last thing in it: there from the start, kept there
-    /// as its content changes, and scrolled back there whenever the clock is moved by hand.
-    func resting(on target: some Hashable, at edge: UnitPoint, proxy: ScrollViewProxy, after move: ClockMove?) -> some View {
-        defaultScrollAnchor(edge, for: .initialOffset)
-            .defaultScrollAnchor(edge, for: .sizeChanges)
+/// A scroll view that rests at its end: there from the start, kept there as its content changes,
+/// and scrolled back there whenever the clock is moved by hand.
+private struct RestingAtEnd: ViewModifier {
+    let axis: Axis
+    let move: ClockMove?
+
+    @State private var position = ScrollPosition()
+
+    func body(content: Content) -> some View {
+        let anchor: UnitPoint = axis == .vertical ? .bottom : .trailing
+        content
+            .defaultScrollAnchor(anchor, for: .initialOffset)
+            .defaultScrollAnchor(anchor, for: .sizeChanges)
+            .scrollPosition($position)
             .onChange(of: move) {
-                withAnimation(.clock) { proxy.scrollTo(target, anchor: edge) }
+                withAnimation(.clock) { position.scrollTo(edge: axis == .vertical ? .bottom : .trailing) }
             }
     }
 }
