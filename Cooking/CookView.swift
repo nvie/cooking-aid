@@ -5,7 +5,7 @@ import SwiftUI
 enum CookLayout {
     /// An iPad on its side: everything side by side.
     case landscape
-    /// An iPad upright: the header on two rows, the panes stacked.
+    /// An iPad upright: the panes above what comes next.
     case portrait
     /// An iPhone, or an iPad window as narrow as one: the page scrolls above a fixed timeline.
     case phone
@@ -132,7 +132,7 @@ struct CookView: View {
     @ViewBuilder
     private var header: some View {
         switch layout {
-        case .landscape:
+        case .landscape, .portrait:
             HStack(spacing: 12) {
                 backButton
                 titles
@@ -140,7 +140,7 @@ struct CookView: View {
                 panelButtons
                 clockView.padding(.leading, 8)
             }
-        case .portrait, .phone:
+        case .phone:
             VStack(spacing: 12) {
                 HStack(spacing: 12) {
                     backButton
@@ -148,10 +148,7 @@ struct CookView: View {
                     Spacer(minLength: 8)
                     clockView
                 }
-                HStack(spacing: 10) {
-                    Spacer(minLength: 0)
-                    panelButtons
-                }
+                panelButtons.frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
     }
@@ -208,6 +205,7 @@ struct CookView: View {
             panelButton(.ingredients, title: "Ingrediënten", systemImage: "basket")
             panelButton(.steps, title: "Alle stappen", systemImage: "list.number")
         }
+        .fixedSize()
     }
 
     /// Opens its list as a popover (a sheet on an iPhone), or closes it when it's showing.
