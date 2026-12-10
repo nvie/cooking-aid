@@ -134,7 +134,7 @@ private struct StepPane: View {
                     .tracking(1.2)
                     .foregroundStyle(color)
                 Text(step.title)
-                    .font(.system(size: metrics.stepTitle, weight: .bold))
+                    .font(.system(size: metrics.stepTitle, weight: .semibold))
                     .tracking(metrics.stepTitleTracking)
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
