@@ -299,7 +299,7 @@ private struct NextItem: View {
             HStack(spacing: 14) {
                 // Only what's still to come says when; the rest would only make it busier.
                 if isCard && step.phase(at: e) == .upcoming {
-                    startBadge(step.startsIn(at: e), soon: soon)
+                    startBadge(at: e, soon: soon)
                         .pulsing(soon)
                 }
                 VStack(alignment: .leading, spacing: 3) {
@@ -332,11 +332,12 @@ private struct NextItem: View {
 
     /// When it starts: roughly, in minutes, so as not to draw the eye, and counting down only in the
     /// last minute. Every badge is as wide as the next, so the titles line up.
-    private func startBadge(_ seconds: TimeInterval, soon: Bool) -> some View {
+    private func startBadge(at e: TimeInterval, soon: Bool) -> some View {
         let colors = session.recipe.colors
+        let startsIn = step.startsIn(at: e)
         return VStack(spacing: 0) {
             Text("over").font(.caption)
-            Text(seconds > 60 ? "\(Int((seconds / 60).rounded())) min" : clock(seconds))
+            Text(step.countsDown(at: e) ? clock(startsIn) : duration((startsIn / 60).rounded() * 60))
                 .font(.headline.monospacedDigit())
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)

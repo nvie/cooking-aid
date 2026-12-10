@@ -23,10 +23,16 @@ extension Step {
         min(max((seconds - startSeconds) / durationSeconds, 0), 1)
     }
 
+    /// Within this many seconds of starting, a step counts down to it; before that, the minutes do.
+    public static let countdown: TimeInterval = 60
     /// Within this many seconds of starting, a step draws the eye.
     public static let soon: TimeInterval = 20
     /// Within this many seconds of ending, a step's countdown draws the eye.
     public static let ending: TimeInterval = 10
+
+    public func countsDown(at seconds: TimeInterval) -> Bool {
+        phase(at: seconds) == .upcoming && startsIn(at: seconds) <= Self.countdown
+    }
 
     public func startsSoon(at seconds: TimeInterval) -> Bool {
         phase(at: seconds) == .upcoming && startsIn(at: seconds) <= Self.soon
