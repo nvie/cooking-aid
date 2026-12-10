@@ -36,8 +36,13 @@ struct LibraryView: View {
                 }
             }
             .navigationTitle("Recepten")
-            .navigationSubtitle(DevBuild.versionLabel.map { Text(verbatim: $0) } ?? Text(verbatim: ""))
             .toolbar {
+                if let label = DevBuild.versionLabel {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Text(verbatim: label).font(.caption.monospaced()).foregroundStyle(.secondary)
+                    }
+                    .sharedBackgroundVisibility(.hidden)
+                }
                 ToolbarItem(placement: .primaryAction) {
                     PasteButton(payloadType: String.self, onPaste: paste)
                         .labelStyle(.titleAndIcon)
@@ -88,19 +93,19 @@ struct LibraryView: View {
         switch entry.content {
         case .recipe(let recipe):
             if DevBuild.asksBeforeOpening(entry) {
-                Button { guarding = entry } label: { RecipeRow(recipe: recipe) }
+                Button { guarding = entry } label: { RecipeRow(recipe: recipe, entry: entry) }
                     .foregroundStyle(.primary)
             } else {
-                NavigationLink(value: entry.id) { RecipeRow(recipe: recipe) }
+                NavigationLink(value: entry.id) { RecipeRow(recipe: recipe, entry: entry) }
             }
         case .unreadable:
             NavigationLink(value: entry.id) {
-                UnreadableRow(title: entry.title, systemImage: "xmark", reason: "Kan niet gelezen worden", versions: DevBuild.versions(of: entry))
+                UnreadableRow(entry: entry, systemImage: "xmark", reason: "Kan niet gelezen worden")
             }
         case .needsNewerApp(let version):
             // Can't be opened at all; only deleted.
-            UnreadableRow(title: entry.title, systemImage: "questionmark",
-                          reason: "Vraagt om een nieuwere versie van de app (formaat \(version))", versions: DevBuild.versions(of: entry))
+            UnreadableRow(entry: entry, systemImage: "questionmark",
+                          reason: "Vraagt om een nieuwere versie van de app (formaat \(version))")
         }
     }
 
@@ -120,6 +125,7 @@ struct LibraryView: View {
 
 private struct RecipeRow: View {
     let recipe: Recipe
+    let entry: LibraryEntry
 
     var body: some View {
         HStack(spacing: 14) {
@@ -143,10 +149,13 @@ private struct RecipeRow: View {
                 }
                 HStack(spacing: 6) {
                     ForEach(recipe.lanes) { Image(systemName: $0.icon.systemImage) }
+                    FormatVersion(entry: entry).padding(.leading, 4)
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
             }
+            Spacer(minLength: 8)
+            CopyJSONButton(text: entry.text)
         }
         .padding(.vertical, 4)
     }
@@ -161,11 +170,9 @@ private struct RecipeRow: View {
 
 /// A recipe that can't be read: a cross (a bug), or a question mark (from a newer format version).
 private struct UnreadableRow: View {
-    let title: String
+    let entry: LibraryEntry
     let systemImage: String
     let reason: String
-    /// The format versions involved, in a dev build (`DevBuild.versions(of:)`).
-    let versions: String?
 
     var body: some View {
         HStack(spacing: 14) {
@@ -174,14 +181,47 @@ private struct UnreadableRow: View {
                 .frame(width: 56, height: 56)
                 .overlay { Image(systemName: systemImage).font(.headline).foregroundStyle(.secondary) }
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline).foregroundStyle(.secondary)
+                Text(entry.title).font(.headline).foregroundStyle(.secondary)
                 Text(reason).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-                if let versions {
-                    Text(verbatim: versions).font(.caption.monospaced()).foregroundStyle(.secondary)
-                }
+                FormatVersion(entry: entry).font(.caption).foregroundStyle(.secondary)
             }
+            Spacer(minLength: 8)
+            CopyJSONButton(text: entry.text)
         }
         .padding(.vertical, 4)
     }
 }
 
+
+/// The format version a recipe is stored in ("v2"). In a dev build, one that doesn't read here says
+/// why (`DevBuild.versions(of:)`: "v3 > v2").
+private struct FormatVersion: View {
+    let entry: LibraryEntry
+
+    var body: some View {
+        if let text = DevBuild.versions(of: entry) ?? entry.storedVersion.map({ "v\($0)" }) {
+            Text(verbatim: text).monospaced()
+        }
+    }
+}
+
+/// Copies a recipe's JSON, exactly as stored, to edit it elsewhere and paste it back in.
+private struct CopyJSONButton: View {
+    let text: String
+    @State private var copied = false
+
+    var body: some View {
+        Button("Kopieer JSON", systemImage: copied ? "checkmark" : "doc.on.doc") {
+            UIPasteboard.general.string = text
+            copied = true
+            Task {
+                try? await Task.sleep(for: .seconds(1.5))
+                copied = false
+            }
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.borderless)
+        .contentTransition(.symbolEffect(.replace))
+        .frame(minWidth: 44, minHeight: 44)
+    }
+}

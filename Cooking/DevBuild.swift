@@ -18,12 +18,12 @@ enum DevBuild {
         return stored > Recipe.formatVersion ? "v\(stored) > v\(Recipe.formatVersion)" : "v\(stored)"
     }
 
-    /// The library's label while this build writes a newer format version than the last
-    /// TestFlight build reads: "format v2 · TestFlight v1". Nil otherwise, and always outside a dev
-    /// build.
+    /// The library's label: the newest format version this build reads, and while that's ahead of
+    /// the last TestFlight build, its too ("reads v2 · TestFlight v1"). Nil outside a dev build.
     static var versionLabel: String? {
-        guard isOn, Recipe.formatVersion != Recipe.lastTestFlightVersion else { return nil }
-        return "format v\(Recipe.formatVersion) · TestFlight v\(Recipe.lastTestFlightVersion)"
+        guard isOn else { return nil }
+        let reads = "reads v\(Recipe.formatVersion)"
+        return Recipe.formatVersion == Recipe.lastTestFlightVersion ? reads : "\(reads) · TestFlight v\(Recipe.lastTestFlightVersion)"
     }
 
     /// What a safe copy of a recipe titled `title` is called: "[dev v2] <its title>", the version
