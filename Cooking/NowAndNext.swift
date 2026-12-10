@@ -94,7 +94,7 @@ struct NowAndNext: View {
     }
 }
 
-/// One step going on now: its lane, what to do, how long still, and how far along.
+/// One step going on now: its lane's icon, what to do, how long still, and how far along.
 private struct StepPane: View {
     let step: Step
     let recipe: Recipe
@@ -138,12 +138,15 @@ private struct StepPane: View {
         let titleWidth = metrics.stepIsRow ? size.map { $0.width * 0.32 } : nil
         return HStack(alignment: metrics.stepIsRow ? .center : .top, spacing: max(12, metrics.stepSpacing)) {
             texts {
-                VStack(alignment: .leading, spacing: metrics.stepIsRow ? 0 : metrics.stepSpacing / 2) {
-                    Text("\(recipe.laneName(of: step).uppercased()) · \(step.kind.isWarmUp ? "OPWARMEN" : "NU")")
-                        .font(metrics.stepLabel)
-                        .tracking(1.2)
-                        .lineLimit(metrics.stepIsRow ? 1 : nil)
-                        .foregroundStyle(color)
+                HStack(alignment: metrics.stepIsRow ? .center : .firstTextBaseline, spacing: metrics.stepTitle * 0.3) {
+                    if let lane = recipe.lane(of: step) {
+                        Image(systemName: lane.icon.systemImage)
+                            .font(.system(size: metrics.stepTitle * 0.75, weight: .medium))
+                            .foregroundStyle(color)
+                            // As wide for every icon, so the titles line up across panes.
+                            .frame(width: metrics.stepTitle * 1.1)
+                            .accessibilityLabel(lane.name)
+                    }
                     Text(step.title)
                         .font(.system(size: metrics.stepTitle, weight: .semibold))
                         .tracking(metrics.stepTitleTracking)

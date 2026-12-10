@@ -40,7 +40,6 @@ struct CookMetrics {
     var paneGap: CGFloat
     var stepPadding: EdgeInsets
     var stepSpacing: CGFloat
-    var stepLabel: Font
     var stepTimerLabel: Font = .subheadline.weight(.semibold)
     var stepTitle: CGFloat
     var stepTitleTracking: CGFloat
@@ -61,7 +60,7 @@ struct CookMetrics {
         clock: 40, clockTotal: 17, cornerRadius: 28,
         playButton: 76, footer: EdgeInsets(top: 22, leading: 28, bottom: 22, trailing: 28), timelineRow: 26, timelineLabel: 118,
         paneGap: 20, stepPadding: EdgeInsets(top: 20, leading: 32, bottom: 28, trailing: 32), stepSpacing: 24,
-        stepLabel: .subheadline.weight(.bold), stepTitle: 52, stepTitleTracking: -1.5, stepDetail: .title3,
+        stepTitle: 52, stepTitleTracking: -1.5, stepDetail: .title3,
         countdown: 100, countdownTracking: -2, progressBar: 7, finished: 64, cardCount: 2, laterCount: 3
     )
 
@@ -79,7 +78,7 @@ struct CookMetrics {
         clock: 30, clockTotal: 14, cornerRadius: 22,
         playButton: 56, footer: EdgeInsets(top: 14, leading: 14, bottom: 14, trailing: 14), timelineRow: 20, timelineLabel: 20,
         paneGap: 14, stepPadding: EdgeInsets(top: 16, leading: 18, bottom: 16, trailing: 18), stepSpacing: 12,
-        stepLabel: .caption.weight(.bold), stepTitle: 26, stepTitleTracking: -0.5, stepDetail: .body,
+        stepTitle: 26, stepTitleTracking: -0.5, stepDetail: .body,
         countdown: 44, countdownTracking: -0.5, progressBar: 5, finished: 34, cardCount: 2, laterCount: 2
     )
 
@@ -95,7 +94,6 @@ struct CookMetrics {
         var fitted = self
         fitted.cornerRadius = min(cornerRadius, height * 0.28)
         fitted.progressBar = min(progressBar, height * 0.07)
-        fitted.stepLabel = stepLabel.scaled(by: max(0.85, scale))
         fitted.stepTimerLabel = stepTimerLabel.scaled(by: max(0.85, scale))
         fitted.stepTitleTracking = stepTitleTracking * scale
         fitted.countdownTracking = countdownTracking * scale
@@ -114,8 +112,9 @@ struct CookMetrics {
             fitted.stepPadding.top = height * 0.06
             fitted.stepPadding.bottom = height * 0.06
         }
-        if height < 125 {
+        if height < 110 {
             fitted.stepIsRow = true
+            fitted.stepTitleLines = 2
             fitted.stepTitle = min(26, max(20, height * 0.34))
             fitted.countdown = min(48, height * 0.5)
             fitted.stepSpacing = 16
