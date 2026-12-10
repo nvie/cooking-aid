@@ -29,7 +29,9 @@ final class CookSession {
         self.kitchen = kitchen
     }
 
-    var playback: Playback { kitchen.playback(of: recipe) ?? preview }
+    var playback: Playback {
+        kitchen.playback(of: recipe) ?? (preview.isStale(at: kitchen.now) ? Playback() : preview)
+    }
     var total: TimeInterval { recipe.totalSeconds }
     var elapsed: TimeInterval { kitchen.elapsed(playback, in: recipe) }
     var isRunning: Bool { playback.isRunning }

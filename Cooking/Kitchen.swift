@@ -15,12 +15,7 @@ final class Kitchen {
     private struct Session: Codable {
         let recipeID: Recipe.ID
         var playback: Playback
-        /// When the clock was last started, paused or moved by hand, or reached the end.
-        var touchedAt: Date
     }
-
-    /// A clock that's been standing still this long is forgotten: the recipe starts over.
-    private static let forgetsAfter: TimeInterval = 6 * 60 * 60
 
     private var session: Session? {
         didSet {
@@ -60,7 +55,7 @@ final class Kitchen {
     /// Cooks `recipe` with its clock at `playback`, instead of any other recipe.
     func cook(_ recipe: Recipe, _ playback: Playback) {
         now = .now
-        session = Session(recipeID: recipe.id, playback: playback, touchedAt: now)
+        session = Session(recipeID: recipe.id, playback: playback)
         // Steps the clock was moved past don't beep.
         lastElapsed = elapsed(playback, in: recipe)
     }
@@ -98,19 +93,15 @@ final class Kitchen {
     private func advance() {
         guard let recipe = running, var playback = playback(of: recipe) else { return }
         let e = elapsed(playback, in: recipe)
-        let finishes = playback.finishes(total: recipe.totalSeconds)
         let finished = playback.stopIfFinished(at: now, total: recipe.totalSeconds)
-        if finished, let finishes {
-            session = Session(recipeID: recipe.id, playback: playback, touchedAt: finishes)
-        }
+        if finished { session?.playback = playback }
         if let lastElapsed, finished || recipe.stepStarts(after: lastElapsed, upTo: e) { beeper.beep() }
         lastElapsed = e
     }
 
-    /// Ends the session when its recipe is deleted, or wasn't touched in a while.
+    /// Ends the session when its recipe is deleted, or its clock is stale.
     private func forget() {
         guard let session else { return }
-        let isStale = !session.playback.isRunning && now.timeIntervalSince(session.touchedAt) > Self.forgetsAfter
-        if isStale || library.entry(session.recipeID) == nil { self.session = nil }
+        if session.playback.isStale(at: now) || library.entry(session.recipeID) == nil { self.session = nil }
     }
 }
