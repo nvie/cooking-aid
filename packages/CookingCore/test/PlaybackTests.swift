@@ -71,10 +71,3 @@ private let t0 = Date(timeIntervalSinceReferenceDate: 1000)
     p.seek(to: 300, at: t0 + 700, total: 600)
     #expect(!p.isFinished(total: 600))
 }
-
-@Test func resets() {
-    var p = Playback()
-    p.toggle(at: t0, total: 600)
-    p.reset()
-    #expect(p == Playback())
-}

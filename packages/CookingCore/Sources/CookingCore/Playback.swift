@@ -47,8 +47,6 @@ public struct Playback: Codable, Equatable, Sendable {
         if isRunning { startedAt = now }
     }
 
-    public mutating func reset() { self = Playback() }
-
     /// Stops the clock once it reached the end. Returns whether it just did.
     public mutating func stopIfFinished(at now: Date, total: TimeInterval) -> Bool {
         guard isRunning, elapsed(at: now, total: total) >= total else { return false }
