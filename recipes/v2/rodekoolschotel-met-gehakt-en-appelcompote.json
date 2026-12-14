@@ -1,0 +1,218 @@
+{
+  "version": 2,
+  "id": "138dbc8d-d061-45fc-a352-f30423c1f11e",
+  "language": "nl",
+  "title": "Rodekoolschotel met gehakt en appelcompote",
+  "subtitle": "4 porties · ovenschotel · 30 min in de oven",
+  "setup": "Pak vergiet, koekenpan, spatel en ovenschaal.",
+  "palette": {
+    "band": {
+      "light": "#43204f",
+      "dark": "#1c0f22"
+    },
+    "prep": {
+      "light": "#7a3f93",
+      "dark": "#c99be0"
+    },
+    "water": {
+      "light": "#1f6fa8",
+      "dark": "#7db9e6"
+    },
+    "heat": {
+      "light": "#a35f14",
+      "dark": "#eda55a"
+    },
+    "serve": {
+      "light": "#7d7420",
+      "dark": "#d6cb6a"
+    }
+  },
+  "lanes": [
+    {
+      "id": "snij",
+      "name": "Aanrecht",
+      "icon": "board"
+    },
+    {
+      "id": "koek",
+      "name": "Koekenpan gehakt",
+      "icon": "pan"
+    },
+    {
+      "id": "schaal",
+      "name": "Ovenschaal",
+      "icon": "bowl"
+    },
+    {
+      "id": "oven",
+      "name": "Oven",
+      "icon": "oven"
+    },
+    {
+      "id": "bord",
+      "name": "Bord",
+      "icon": "plate"
+    }
+  ],
+  "ingredients": [
+    {
+      "name": "gehakt",
+      "amount": "500 g"
+    },
+    {
+      "name": "rode kool",
+      "amount": "1 grote pot"
+    },
+    {
+      "name": "appelcompote",
+      "amount": "1 kleine pot"
+    },
+    {
+      "name": "aardappelpuree (voor ovenschotels)",
+      "amount": "1 bak"
+    },
+    {
+      "name": "juspoeder",
+      "amount": "beetje"
+    },
+    {
+      "name": "geraspte kaas",
+      "amount": "handje"
+    }
+  ],
+  "notes": [
+    "Oven: 225 °C hetelucht, 30 min.",
+    "Rode kool laten uitlekken voorkomt een waterige schotel; het recept noemt dit niet."
+  ],
+  "steps": [
+    {
+      "id": "rode-kool-laten-uitlekken",
+      "lane": "snij",
+      "kind": "prep",
+      "start": 0,
+      "end": 1,
+      "label": "",
+      "title": "Rode kool laten uitlekken",
+      "detail": "Pot rode kool in een vergiet laten uitlekken tot het opbouwen.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "alles-klaarzetten",
+      "lane": "snij",
+      "kind": "prep",
+      "start": 1,
+      "end": 2.5,
+      "label": "klaarzetten",
+      "title": "Alles klaarzetten",
+      "detail": "Ovenschaal, appelcompote, aardappelpuree, juspoeder en geraspte kaas klaarzetten; potten open.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "koekenpan-opwarmen",
+      "lane": "koek",
+      "kind": "preheat",
+      "start": 2.5,
+      "end": 4.5,
+      "label": "opwarmen",
+      "title": "Koekenpan opwarmen",
+      "detail": "Middelhoog vuur, eventueel een klontje boter.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "gehakt-rul-bakken",
+      "lane": "koek",
+      "kind": "cook",
+      "start": 4.5,
+      "end": 14.5,
+      "label": "gehakt rul 10 min",
+      "title": "Gehakt rul bakken",
+      "detail": "500 g, met een spatel uit elkaar drukken tot het bruin en rul is.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "oven-voorverwarmen",
+      "lane": "oven",
+      "kind": "preheat",
+      "start": 8.5,
+      "end": 19,
+      "label": "225 °C hetelucht",
+      "title": "Oven voorverwarmen",
+      "detail": "225 °C hetelucht.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "gehakt-en-juspoeder",
+      "lane": "schaal",
+      "kind": "serve",
+      "start": 14.5,
+      "end": 16,
+      "label": "gehakt",
+      "title": "Gehakt en juspoeder",
+      "detail": "Gehakt in de ovenschaal, beetje juspoeder erover strooien.",
+      "after": [
+        "gehakt-rul-bakken",
+        "alles-klaarzetten"
+      ],
+      "duration": "estimate"
+    },
+    {
+      "id": "rode-kool-en-compote",
+      "lane": "schaal",
+      "kind": "serve",
+      "start": 16,
+      "end": 17,
+      "label": "",
+      "title": "Rode kool en compote",
+      "detail": "Uitgelekte rode kool erover, dan de appelcompote.",
+      "after": [
+        "rode-kool-laten-uitlekken"
+      ],
+      "duration": "estimate"
+    },
+    {
+      "id": "puree-en-kaas-erover",
+      "lane": "schaal",
+      "kind": "serve",
+      "start": 17,
+      "end": 19,
+      "label": "puree + kaas",
+      "title": "Puree en kaas erover",
+      "detail": "Laag aardappelpuree gladstrijken, geraspte kaas erover.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "schotel-in-de-oven",
+      "lane": "oven",
+      "kind": "cook",
+      "start": 19,
+      "end": 49,
+      "label": "in de oven 30 min",
+      "title": "Schotel in de oven",
+      "detail": "30 min op 225 °C hetelucht, tot de kaas goudbruin is.",
+      "after": [
+        "puree-en-kaas-erover"
+      ],
+      "duration": "fixed"
+    },
+    {
+      "id": "serveren",
+      "lane": "bord",
+      "kind": "serve",
+      "start": 49,
+      "end": 50,
+      "label": "",
+      "title": "Serveren",
+      "detail": "Even laten staan en opscheppen.",
+      "after": [
+        "schotel-in-de-oven"
+      ],
+      "duration": "estimate"
+    }
+  ]
+}

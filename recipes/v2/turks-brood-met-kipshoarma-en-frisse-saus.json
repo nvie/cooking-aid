@@ -1,0 +1,287 @@
+{
+  "version": 2,
+  "id": "42605d7a-374d-4221-9330-459c9a6e65f8",
+  "language": "nl",
+  "title": "Turks brood met kipshoarma en frisse saus",
+  "subtitle": "4 porties · eerst snijden en saus · brood pas op het eind de oven in",
+  "setup": "Pak snijplank, twee kommen, rasp, ruime koekenpan en een bakplaat voor de oven.",
+  "palette": {
+    "band": {
+      "light": "#4a2f17",
+      "dark": "#1d140b"
+    },
+    "prep": {
+      "light": "#3f7a2e",
+      "dark": "#93d07a"
+    },
+    "water": {
+      "light": "#1f6fa8",
+      "dark": "#7db9e6"
+    },
+    "heat": {
+      "light": "#b5650f",
+      "dark": "#f0a453"
+    },
+    "serve": {
+      "light": "#6b6b63",
+      "dark": "#b4b2a8"
+    }
+  },
+  "lanes": [
+    {
+      "id": "snij",
+      "name": "Snijplank",
+      "icon": "board"
+    },
+    {
+      "id": "oven",
+      "name": "Oven",
+      "icon": "oven"
+    },
+    {
+      "id": "koek",
+      "name": "Koekenpan",
+      "icon": "pan"
+    },
+    {
+      "id": "bord",
+      "name": "Bord",
+      "icon": "plate"
+    }
+  ],
+  "ingredients": [
+    {
+      "name": "kipfiletreepjes",
+      "amount": "700 g"
+    },
+    {
+      "name": "shoarmakruiden",
+      "amount": "20 g"
+    },
+    {
+      "name": "paprika’s (mix)",
+      "amount": "3"
+    },
+    {
+      "name": "rode uien",
+      "amount": "2"
+    },
+    {
+      "name": "Turks brood",
+      "amount": "1"
+    },
+    {
+      "name": "Griekse yoghurt",
+      "amount": "150 g"
+    },
+    {
+      "name": "bieslook",
+      "amount": "15 g"
+    },
+    {
+      "name": "knoflook",
+      "amount": "2 teentjes"
+    },
+    {
+      "name": "veldsla",
+      "amount": "100 g"
+    },
+    {
+      "name": "sriracha",
+      "amount": "naar smaak"
+    },
+    {
+      "name": "olijfolie (2 kip, 1 groenten, 1 saus)",
+      "amount": "4 el"
+    },
+    {
+      "name": "peper en zout",
+      "amount": "naar smaak"
+    }
+  ],
+  "notes": [
+    "Oven: 220 °C hetelucht. Het brood gaat er pas in de laatste 4 minuten in, zodat het warm en knapperig is als je het vult.",
+    "Kip blijft gewoon in de kruiden liggen tot hij de pan in gaat; langer marineren dan 5 min is prima.",
+    "Koekenpan: eerst de kip, die eruit, dan paprika en ui, kip terug voor de laatste 3 minuten."
+  ],
+  "steps": [
+    {
+      "id": "kip-marineren",
+      "lane": "snij",
+      "kind": "prep",
+      "start": 0,
+      "end": 1.5,
+      "label": "kip",
+      "title": "Kip marineren",
+      "detail": "700 g kipfiletreepjes in een kom met 20 g shoarmakruiden mengen. Laten staan tot de pan heet is.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "paprika-s-snijden",
+      "lane": "snij",
+      "kind": "prep",
+      "start": 1.5,
+      "end": 4.5,
+      "label": "paprika",
+      "title": "Paprika’s snijden",
+      "detail": "3 paprika’s in reepjes.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "uien-snijden",
+      "lane": "snij",
+      "kind": "prep",
+      "start": 4.5,
+      "end": 6,
+      "label": "ui",
+      "title": "Uien snijden",
+      "detail": "2 rode uien in dunne halve ringen.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "knoflook-raspen",
+      "lane": "snij",
+      "kind": "prep",
+      "start": 6,
+      "end": 7,
+      "label": "knofl.",
+      "title": "Knoflook raspen",
+      "detail": "2 teentjes fijn in een kom raspen (voor de saus).",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "bieslook-fijnsnijden",
+      "lane": "snij",
+      "kind": "prep",
+      "start": 7,
+      "end": 8.5,
+      "label": "bies.",
+      "title": "Bieslook fijnsnijden",
+      "detail": "15 g, bij de knoflook in de kom.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "saus-mengen",
+      "lane": "snij",
+      "kind": "prep",
+      "start": 8.5,
+      "end": 9.5,
+      "label": "",
+      "title": "Saus mengen",
+      "detail": "150 g Griekse yoghurt erbij, 1 el olijfolie, peper en zout. Goed doorroeren, apart zetten.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "koekenpan-opwarmen",
+      "lane": "koek",
+      "kind": "preheat",
+      "start": 9.5,
+      "end": 11.5,
+      "label": "opwarmen",
+      "title": "Koekenpan opwarmen",
+      "detail": "Ruime koekenpan met 2 el olijfolie, middelhoog tot hoog vuur.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "kip-rondom-bruin-bakken",
+      "lane": "koek",
+      "kind": "cook",
+      "start": 11.5,
+      "end": 16.5,
+      "label": "kip 5 min",
+      "title": "Kip rondom bruin bakken",
+      "detail": "5 minuten, af en toe omscheppen.",
+      "after": [
+        "kip-marineren"
+      ],
+      "duration": "fixed"
+    },
+    {
+      "id": "oven-voorverwarmen",
+      "lane": "oven",
+      "kind": "preheat",
+      "start": 13.5,
+      "end": 22.5,
+      "label": "220 °C",
+      "title": "Oven voorverwarmen",
+      "detail": "220 °C hetelucht.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "kip-eruit-groenten-bakken",
+      "lane": "koek",
+      "kind": "cook",
+      "start": 16.5,
+      "end": 23.5,
+      "label": "paprika + ui 7 min",
+      "title": "Kip eruit, groenten bakken",
+      "detail": "Kip op een bord. 1 el olijfolie in de pan, paprika en ui ca. 7 minuten tot ze zacht beginnen te worden.",
+      "after": [
+        "paprika-s-snijden",
+        "uien-snijden"
+      ],
+      "duration": "estimate"
+    },
+    {
+      "id": "turks-brood-afbakken",
+      "lane": "oven",
+      "kind": "cook",
+      "start": 22.5,
+      "end": 26.5,
+      "label": "brood",
+      "title": "Turks brood afbakken",
+      "detail": "Heel brood 4 minuten in de oven (3–5 min).",
+      "after": [],
+      "duration": "fixed"
+    },
+    {
+      "id": "kip-terug-in-de-pan",
+      "lane": "koek",
+      "kind": "cook",
+      "start": 23.5,
+      "end": 26.5,
+      "label": "samen 3 min",
+      "title": "Kip terug in de pan",
+      "detail": "Samen met de groenten nog 3 minuten, tot de kip gaar is. Vuur uit.",
+      "after": [],
+      "duration": "fixed"
+    },
+    {
+      "id": "brood-snijden",
+      "lane": "bord",
+      "kind": "serve",
+      "start": 26.5,
+      "end": 28,
+      "label": "brood",
+      "title": "Brood snijden",
+      "detail": "Turks brood in 4 stukken, elk stuk openklappen zodat het gevuld kan worden.",
+      "after": [
+        "turks-brood-afbakken"
+      ],
+      "duration": "estimate"
+    },
+    {
+      "id": "vullen-en-serveren",
+      "lane": "bord",
+      "kind": "serve",
+      "start": 28,
+      "end": 30,
+      "label": "vullen",
+      "title": "Vullen en serveren",
+      "detail": "100 g veldsla, kipshoarma met groenten, yoghurtsaus en sriracha naar smaak.",
+      "after": [
+        "kip-terug-in-de-pan",
+        "saus-mengen"
+      ],
+      "duration": "estimate"
+    }
+  ]
+}

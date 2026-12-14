@@ -1,0 +1,403 @@
+{
+  "version": 2,
+  "id": "4cb54fe7-334b-4d26-a46a-c98abcbb3286",
+  "language": "nl",
+  "title": "Moschari stifátho",
+  "subtitle": "4–6 porties · Griekse runderstoof met uitjes · op het fornuis",
+  "setup": "Pak snijplank, zeefje, ruime braadpan met deksel en een pan voor de rijst.",
+  "palette": {
+    "band": {
+      "light": "#3b2630",
+      "dark": "#1a0f14"
+    },
+    "prep": {
+      "light": "#566f2f",
+      "dark": "#a7c779"
+    },
+    "water": {
+      "light": "#1f6fa8",
+      "dark": "#7db9e6"
+    },
+    "heat": {
+      "light": "#985619",
+      "dark": "#e7a15c"
+    },
+    "serve": {
+      "light": "#86691b",
+      "dark": "#d8bb67"
+    }
+  },
+  "lanes": [
+    {
+      "id": "snij",
+      "name": "Snijplank",
+      "icon": "board"
+    },
+    {
+      "id": "braad",
+      "name": "Braadpan stoof",
+      "icon": "pot"
+    },
+    {
+      "id": "rijst",
+      "name": "Pan rijst",
+      "icon": "pot"
+    },
+    {
+      "id": "bord",
+      "name": "Bord",
+      "icon": "plate"
+    }
+  ],
+  "ingredients": [
+    {
+      "name": "runderstooflappen",
+      "amount": "1 kg"
+    },
+    {
+      "name": "spekblokjes",
+      "amount": "100 g"
+    },
+    {
+      "name": "sjalotjes",
+      "amount": "500 g"
+    },
+    {
+      "name": "knoflook",
+      "amount": "3 tenen"
+    },
+    {
+      "name": "tomaatblokjes (400 g)",
+      "amount": "1 blik"
+    },
+    {
+      "name": "rode wijn",
+      "amount": "200 ml"
+    },
+    {
+      "name": "rode-wijnazijn",
+      "amount": "3 el"
+    },
+    {
+      "name": "water",
+      "amount": "200 ml"
+    },
+    {
+      "name": "suiker",
+      "amount": "1 tl"
+    },
+    {
+      "name": "zwarte peperkorrels",
+      "amount": "3–5"
+    },
+    {
+      "name": "laurierblaadjes",
+      "amount": "2"
+    },
+    {
+      "name": "kruidnagels",
+      "amount": "7"
+    },
+    {
+      "name": "gemalen piment",
+      "amount": "1 tl"
+    },
+    {
+      "name": "bouillonblokje (kip of paddenstoel)",
+      "amount": "¾"
+    },
+    {
+      "name": "zwarte olijven zonder pit",
+      "amount": "120 g"
+    },
+    {
+      "name": "gewelde pruimen zonder pit",
+      "amount": "200 g"
+    },
+    {
+      "name": "olijfolie",
+      "amount": "tot 100 ml"
+    },
+    {
+      "name": "zout en peper",
+      "amount": "naar smaak"
+    },
+    {
+      "name": "rijst (geschat)",
+      "amount": "300 g"
+    }
+  ],
+  "notes": [
+    "Stoven op heel laag vuur met de deksel erop: het vocht moet alleen trillen, niet koken.",
+    "Doorstoven na de olijven en pruimen geschat op 40 min; prik in vlees en uitjes, ze moeten goed zacht zijn.",
+    "Wortel-koolsalade: geen recept gegeven, maak die tijdens het stoven."
+  ],
+  "steps": [
+    {
+      "id": "olijven-laten-uitlekken",
+      "lane": "snij",
+      "kind": "prep",
+      "start": 0,
+      "end": 1,
+      "label": "",
+      "title": "Olijven laten uitlekken",
+      "detail": "120 g in een zeefje.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "sjalotjes-pellen-en-halveren",
+      "lane": "snij",
+      "kind": "prep",
+      "start": 1,
+      "end": 11,
+      "label": "sjalotjes pellen",
+      "title": "Sjalotjes pellen en halveren",
+      "detail": "500 g.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "vlees-in-dobbelstenen",
+      "lane": "snij",
+      "kind": "prep",
+      "start": 11,
+      "end": 17,
+      "label": "vlees",
+      "title": "Vlees in dobbelstenen",
+      "detail": "1 kg runderstooflappen, grote blokken; droogdeppen.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "knoflook-hakken",
+      "lane": "snij",
+      "kind": "prep",
+      "start": 17,
+      "end": 19,
+      "label": "knoflook",
+      "title": "Knoflook hakken",
+      "detail": "3 tenen.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "pruimen-halveren",
+      "lane": "snij",
+      "kind": "prep",
+      "start": 19,
+      "end": 22,
+      "label": "pruimen",
+      "title": "Pruimen halveren",
+      "detail": "200 g, apart zetten bij de olijven.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "kruiden-en-vocht-klaarzetten",
+      "lane": "snij",
+      "kind": "prep",
+      "start": 22,
+      "end": 24,
+      "label": "klaarzetten",
+      "title": "Kruiden en vocht klaarzetten",
+      "detail": "Blik tomaat open; peperkorrels, laurier, 7 kruidnagels, 1 tl piment. Kan met 3 el azijn, 200 ml wijn, 1 tl suiker en 200 ml water.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "braadpan-opwarmen",
+      "lane": "braad",
+      "kind": "preheat",
+      "start": 24,
+      "end": 26,
+      "label": "opwarmen",
+      "title": "Braadpan opwarmen",
+      "detail": "Scheut olijfolie, middelhoog vuur.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "spekjes-uitbakken",
+      "lane": "braad",
+      "kind": "cook",
+      "start": 26,
+      "end": 29,
+      "label": "spek",
+      "title": "Spekjes uitbakken",
+      "detail": "100 g, een paar minuten.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "sjalotjes-meebakken",
+      "lane": "braad",
+      "kind": "cook",
+      "start": 29,
+      "end": 35,
+      "label": "uitjes",
+      "title": "Sjalotjes meebakken",
+      "detail": "Roerbakken tot ze licht kleuren, dan spek en uitjes uit de pan.",
+      "after": [
+        "sjalotjes-pellen-en-halveren"
+      ],
+      "duration": "estimate"
+    },
+    {
+      "id": "vlees-bruinen-deel-1",
+      "lane": "braad",
+      "kind": "cook",
+      "start": 35,
+      "end": 39,
+      "label": "vlees 1/3",
+      "title": "Vlees bruinen, deel 1",
+      "detail": "Hoog vuur, rondom bruin, eruit. Zonodig extra olie.",
+      "after": [
+        "vlees-in-dobbelstenen"
+      ],
+      "duration": "estimate"
+    },
+    {
+      "id": "vlees-bruinen-deel-2",
+      "lane": "braad",
+      "kind": "cook",
+      "start": 39,
+      "end": 43,
+      "label": "vlees 2/3",
+      "title": "Vlees bruinen, deel 2",
+      "detail": "Rondom bruin, eruit.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "vlees-bruinen-deel-3",
+      "lane": "braad",
+      "kind": "cook",
+      "start": 43,
+      "end": 47,
+      "label": "vlees 3/3",
+      "title": "Vlees bruinen, deel 3",
+      "detail": "Rondom bruin.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "al-het-vlees-knoflook",
+      "lane": "braad",
+      "kind": "cook",
+      "start": 47,
+      "end": 48,
+      "label": "",
+      "title": "Al het vlees + knoflook",
+      "detail": "Al het vlees terug met knoflook en een snuf zout, 1 min omscheppen.",
+      "after": [
+        "knoflook-hakken"
+      ],
+      "duration": "estimate"
+    },
+    {
+      "id": "tomaat-kruiden-en-vocht",
+      "lane": "braad",
+      "kind": "cook",
+      "start": 48,
+      "end": 49.5,
+      "label": "",
+      "title": "Tomaat, kruiden en vocht",
+      "detail": "Tomaten, peperkorrels, laurier, kruidnagels en piment erbij, omscheppen; dan azijn, wijn, suiker en 200 ml water.",
+      "after": [
+        "kruiden-en-vocht-klaarzetten"
+      ],
+      "duration": "estimate"
+    },
+    {
+      "id": "stoven-deksel-erop",
+      "lane": "braad",
+      "kind": "cook",
+      "start": 49.5,
+      "end": 109.5,
+      "label": "stoven 1 uur",
+      "title": "Stoven, deksel erop",
+      "detail": "1 uur op heel laag vuur; het vocht moet alleen trillen.",
+      "after": [],
+      "duration": "fixed"
+    },
+    {
+      "id": "alles-erbij",
+      "lane": "braad",
+      "kind": "cook",
+      "start": 109.5,
+      "end": 110.5,
+      "label": "",
+      "title": "Alles erbij",
+      "detail": "¾ bouillonblokje, spek, uitjes, olijven en pruimen erbij.",
+      "after": [
+        "olijven-laten-uitlekken",
+        "pruimen-halveren"
+      ],
+      "duration": "estimate"
+    },
+    {
+      "id": "doorstoven",
+      "lane": "braad",
+      "kind": "cook",
+      "start": 110.5,
+      "end": 150.5,
+      "label": "doorstoven ~40 min",
+      "title": "Doorstoven",
+      "detail": "Tot vlees en uitjes goed zacht zijn en de saus licht gebonden is.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "water-voor-de-rijst-opzetten",
+      "lane": "rijst",
+      "kind": "bringToBoil",
+      "start": 130.5,
+      "end": 138.5,
+      "label": "water",
+      "title": "Water voor de rijst opzetten",
+      "detail": "Ruim water met zout.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "rijst-koken",
+      "lane": "rijst",
+      "kind": "boil",
+      "start": 138.5,
+      "end": 150.5,
+      "label": "rijst 12 min",
+      "title": "Rijst koken",
+      "detail": "300 g, volgens de verpakking; afgieten.",
+      "after": [],
+      "duration": "fixed"
+    },
+    {
+      "id": "op-smaak-brengen",
+      "lane": "braad",
+      "kind": "cook",
+      "start": 150.5,
+      "end": 152,
+      "label": "proeven",
+      "title": "Op smaak brengen",
+      "detail": "Zout en peper; laurier eruit vissen.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "serveren",
+      "lane": "bord",
+      "kind": "serve",
+      "start": 152,
+      "end": 154,
+      "label": "serveren",
+      "title": "Serveren",
+      "detail": "Met rijst en wortel-koolsalade.",
+      "after": [
+        "op-smaak-brengen",
+        "rijst-koken"
+      ],
+      "duration": "estimate"
+    }
+  ]
+}

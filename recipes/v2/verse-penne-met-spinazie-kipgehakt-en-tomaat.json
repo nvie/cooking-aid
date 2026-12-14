@@ -1,0 +1,265 @@
+{
+  "version": 2,
+  "id": "4fd10783-4173-40a6-aea5-ce93c2496150",
+  "language": "nl",
+  "title": "Verse penne met spinazie, kipgehakt en tomaat",
+  "subtitle": "4 porties · geen snijwerk · saus en pasta tegelijk klaar",
+  "setup": "Pak blikopener, ruime koekenpan of hapjespan, grote kookpan, vergiet, kopje voor kookvocht en diepe borden.",
+  "palette": {
+    "band": {
+      "light": "#1e3320",
+      "dark": "#0f1a10"
+    },
+    "prep": {
+      "light": "#3f7a2e",
+      "dark": "#93cc78"
+    },
+    "water": {
+      "light": "#1f6fa8",
+      "dark": "#7db9e6"
+    },
+    "heat": {
+      "light": "#b5650f",
+      "dark": "#f0a35a"
+    },
+    "serve": {
+      "light": "#6b5a3e",
+      "dark": "#c4b291"
+    }
+  },
+  "lanes": [
+    {
+      "id": "snij",
+      "name": "Aanrecht",
+      "icon": "board"
+    },
+    {
+      "id": "pan",
+      "name": "Hapjespan saus",
+      "icon": "pan"
+    },
+    {
+      "id": "kook",
+      "name": "Kookpan penne",
+      "icon": "pot"
+    },
+    {
+      "id": "bord",
+      "name": "Borden",
+      "icon": "plate"
+    }
+  ],
+  "ingredients": [
+    {
+      "name": "verse penne",
+      "amount": "500 g"
+    },
+    {
+      "name": "kerstomaatjes in blik",
+      "amount": "1 blikje"
+    },
+    {
+      "name": "spinazie",
+      "amount": "400 g"
+    },
+    {
+      "name": "gesnipperde ui",
+      "amount": "100 g"
+    },
+    {
+      "name": "kipgehakt",
+      "amount": "300 g"
+    },
+    {
+      "name": "rode pesto",
+      "amount": "4 el"
+    },
+    {
+      "name": "basilicum",
+      "amount": "15 g"
+    },
+    {
+      "name": "Parmezaanse kaas (flakes)",
+      "amount": "naar smaak"
+    },
+    {
+      "name": "balsamico-azijn",
+      "amount": "2 tl"
+    },
+    {
+      "name": "olijfolie",
+      "amount": "2 el"
+    },
+    {
+      "name": "zout en zwarte peper",
+      "amount": "naar smaak"
+    }
+  ],
+  "notes": [
+    "De kooktijd van verse penne verschilt per merk: kijk op de verpakking en schuif het water op als die langer is dan 3 min."
+  ],
+  "steps": [
+    {
+      "id": "klaarzetten",
+      "lane": "snij",
+      "kind": "prep",
+      "start": 0,
+      "end": 2,
+      "label": "Klaarzetten",
+      "title": "Klaarzetten",
+      "detail": "Open het blik kerstomaatjes. Pluk 5 g grote blaadjes basilicum voor de saus en leg de rest apart voor het serveren.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "pan-opwarmen",
+      "lane": "pan",
+      "kind": "preheat",
+      "start": 0,
+      "end": 2,
+      "label": "Opwarmen",
+      "title": "Pan opwarmen",
+      "detail": "Verhit 2 el olijfolie in een ruime koekenpan of hapjespan.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "ui-fruiten",
+      "lane": "pan",
+      "kind": "cook",
+      "start": 2,
+      "end": 5,
+      "label": "Ui",
+      "title": "Ui fruiten",
+      "detail": "Fruit 100 g gesnipperde ui 3 minuten.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "gehakt-rul-bakken",
+      "lane": "pan",
+      "kind": "cook",
+      "start": 5,
+      "end": 12,
+      "label": "Kipgehakt",
+      "title": "Gehakt rul bakken",
+      "detail": "Voeg 300 g kipgehakt toe en bak het rul en bruin, ongeveer 7 minuten.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "pesto-meebakken",
+      "lane": "pan",
+      "kind": "cook",
+      "start": 12,
+      "end": 13,
+      "label": "",
+      "title": "Pesto meebakken",
+      "detail": "Voeg 3 el rode pesto toe en bak 1 minuut mee.",
+      "after": [],
+      "duration": "fixed"
+    },
+    {
+      "id": "tomaatjes-erbij",
+      "lane": "pan",
+      "kind": "cook",
+      "start": 13,
+      "end": 16,
+      "label": "Tomaatjes",
+      "title": "Tomaatjes erbij",
+      "detail": "Schenk het blik kerstomaatjes bij het gehakt. Roer door en breng aan de kook. Breng op smaak met een flinke snuf zout en peper.",
+      "after": [
+        "klaarzetten"
+      ],
+      "duration": "estimate"
+    },
+    {
+      "id": "water-aan-de-kook",
+      "lane": "kook",
+      "kind": "bringToBoil",
+      "start": 8,
+      "end": 17,
+      "label": "Water",
+      "title": "Water aan de kook",
+      "detail": "Breng een ruime pan gezouten water aan de kook.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "spinazie-erdoor",
+      "lane": "pan",
+      "kind": "cook",
+      "start": 16,
+      "end": 20,
+      "label": "Spinazie",
+      "title": "Spinazie erdoor",
+      "detail": "Meng 400 g spinazie in delen door de saus en laat telkens slinken.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "penne-koken",
+      "lane": "kook",
+      "kind": "boil",
+      "start": 17,
+      "end": 20,
+      "label": "Penne",
+      "title": "Penne koken",
+      "detail": "Kook 500 g verse penne volgens de verpakking beetgaar.",
+      "after": [],
+      "duration": "fixed"
+    },
+    {
+      "id": "saus-op-smaak",
+      "lane": "pan",
+      "kind": "cook",
+      "start": 20,
+      "end": 21,
+      "label": "",
+      "title": "Saus op smaak",
+      "detail": "Scheur de 5 g basilicumblaadjes in stukken en meng door de saus. Breng op smaak met 1 el rode pesto, 2 tl balsamico-azijn, peper en zout.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "afgieten",
+      "lane": "kook",
+      "kind": "prep",
+      "start": 20,
+      "end": 21,
+      "label": "",
+      "title": "Afgieten",
+      "detail": "Giet de penne af en bewaar 50 ml kookvocht.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "penne-erdoor",
+      "lane": "pan",
+      "kind": "cook",
+      "start": 21,
+      "end": 22,
+      "label": "",
+      "title": "Penne erdoor",
+      "detail": "Schenk het kookvocht bij de saus en meng de penne erdoor.",
+      "after": [
+        "afgieten"
+      ],
+      "duration": "estimate"
+    },
+    {
+      "id": "serveren",
+      "lane": "bord",
+      "kind": "serve",
+      "start": 22,
+      "end": 24,
+      "label": "Serveren",
+      "title": "Serveren",
+      "detail": "Verdeel de pasta over diepe borden. Serveer met de rest van de basilicum en Parmezaanse kaas naar smaak.",
+      "after": [
+        "penne-erdoor"
+      ],
+      "duration": "estimate"
+    }
+  ]
+}

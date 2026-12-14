@@ -1,0 +1,233 @@
+{
+  "version": 2,
+  "id": "6339b059-e104-4024-8836-1ac3f0c49094",
+  "language": "nl",
+  "title": "Mexicaanse ovenschotel",
+  "subtitle": "4 porties · eerst alles snijden, dan koken",
+  "setup": "Pak vergiet, snijplank, hapjespan en ovenschaal.",
+  "palette": {
+    "band": {
+      "light": "#24201b",
+      "dark": "#0c0b09"
+    },
+    "prep": {
+      "light": "#3f7d3a",
+      "dark": "#7cc172"
+    },
+    "water": {
+      "light": "#1f6fa8",
+      "dark": "#7db9e6"
+    },
+    "heat": {
+      "light": "#c9610f",
+      "dark": "#f0954a"
+    },
+    "serve": {
+      "light": "#6b655c",
+      "dark": "#b5ad9f"
+    }
+  },
+  "lanes": [
+    {
+      "id": "snij",
+      "name": "Snijplank",
+      "icon": "board"
+    },
+    {
+      "id": "oven",
+      "name": "Oven",
+      "icon": "oven"
+    },
+    {
+      "id": "pan",
+      "name": "Pan",
+      "icon": "pan"
+    },
+    {
+      "id": "schaal",
+      "name": "Schaal",
+      "icon": "bowl"
+    }
+  ],
+  "ingredients": [
+    {
+      "name": "zwarte bonen (blik)",
+      "amount": "400 g"
+    },
+    {
+      "name": "gele paprika",
+      "amount": "1"
+    },
+    {
+      "name": "bosui",
+      "amount": "1 bosje"
+    },
+    {
+      "name": "knoflook",
+      "amount": "1 teentje"
+    },
+    {
+      "name": "olijfolie",
+      "amount": "1 el"
+    },
+    {
+      "name": "Mexicaanse wokgroenten",
+      "amount": "400 g"
+    },
+    {
+      "name": "tacokruiden",
+      "amount": "1 zakje"
+    },
+    {
+      "name": "tomatenblokjes",
+      "amount": "800 g"
+    },
+    {
+      "name": "geraspte kaas",
+      "amount": "250 g"
+    },
+    {
+      "name": "tortillachips",
+      "amount": "naar smaak"
+    },
+    {
+      "name": "zure room",
+      "amount": "naar smaak"
+    }
+  ],
+  "notes": [
+    "Met gehakt: bak het gaar en rul in de hete pan vóór de groenten; reken ±5 min extra."
+  ],
+  "steps": [
+    {
+      "id": "bonen-laten-uitlekken",
+      "lane": "snij",
+      "kind": "prep",
+      "start": 0,
+      "end": 1,
+      "label": "",
+      "title": "Bonen laten uitlekken",
+      "detail": "400 g zwarte bonen in een vergiet; ze lekken uit terwijl je snijdt.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "alles-snijden",
+      "lane": "snij",
+      "kind": "prep",
+      "start": 1,
+      "end": 10,
+      "label": "snijden",
+      "title": "Alles snijden",
+      "detail": "Paprika in kleine blokjes, bosui in dunne ringetjes, knoflook fijn.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "oven-aan",
+      "lane": "oven",
+      "kind": "preheat",
+      "start": 8,
+      "end": 18,
+      "label": "voorverwarmen",
+      "title": "Oven aan",
+      "detail": "180 °C hetelucht.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "pan-opwarmen",
+      "lane": "pan",
+      "kind": "preheat",
+      "start": 10,
+      "end": 12,
+      "label": "",
+      "title": "Pan opwarmen",
+      "detail": "Hapjespan met 1 el olijfolie op middelhoog vuur.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "groenten-bakken",
+      "lane": "pan",
+      "kind": "cook",
+      "start": 12,
+      "end": 14,
+      "label": "",
+      "title": "Groenten bakken",
+      "detail": "400 g wokgroenten + paprika, 2 min.",
+      "after": [
+        "alles-snijden"
+      ],
+      "duration": "fixed"
+    },
+    {
+      "id": "bonen-en-kruiden-erbij",
+      "lane": "pan",
+      "kind": "cook",
+      "start": 14,
+      "end": 16,
+      "label": "",
+      "title": "Bonen en kruiden erbij",
+      "detail": "Knoflook, bonen en tacokruiden, nog 2 min.",
+      "after": [
+        "bonen-laten-uitlekken"
+      ],
+      "duration": "fixed"
+    },
+    {
+      "id": "tomaten-aan-de-kook",
+      "lane": "pan",
+      "kind": "cook",
+      "start": 16,
+      "end": 19,
+      "label": "",
+      "title": "Tomaten aan de kook",
+      "detail": "800 g tomatenblokjes erbij en aan de kook brengen.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "in-de-schaal-kaas-erover",
+      "lane": "schaal",
+      "kind": "serve",
+      "start": 19,
+      "end": 20,
+      "label": "",
+      "title": "In de schaal, kaas erover",
+      "detail": "Mengsel in de ovenschaal, 250 g geraspte kaas erover.",
+      "after": [
+        "tomaten-aan-de-kook"
+      ],
+      "duration": "estimate"
+    },
+    {
+      "id": "in-de-oven",
+      "lane": "oven",
+      "kind": "cook",
+      "start": 20,
+      "end": 30,
+      "label": "10 min",
+      "title": "In de oven",
+      "detail": "10 min, tot de kaas gesmolten is.",
+      "after": [
+        "in-de-schaal-kaas-erover"
+      ],
+      "duration": "fixed"
+    },
+    {
+      "id": "garneren-en-serveren",
+      "lane": "schaal",
+      "kind": "serve",
+      "start": 30,
+      "end": 32,
+      "label": "",
+      "title": "Garneren en serveren",
+      "detail": "Bosui erover; tortillachips en zure room erbij.",
+      "after": [
+        "in-de-oven"
+      ],
+      "duration": "estimate"
+    }
+  ]
+}

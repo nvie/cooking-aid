@@ -1,0 +1,324 @@
+{
+  "version": 2,
+  "id": "8d532318-4539-4bb0-9881-25a103b6fc36",
+  "language": "nl",
+  "title": "Ovenschotel met salami",
+  "subtitle": "4 porties · bakplaat 35 min · eerst alles snijden",
+  "setup": "Pak snijplank, bakplaat met bakpapier, grote kom, kookpan en vergiet.",
+  "palette": {
+    "band": {
+      "light": "#4a2620",
+      "dark": "#1f0f0c"
+    },
+    "prep": {
+      "light": "#4f6e47",
+      "dark": "#9fc792"
+    },
+    "water": {
+      "light": "#1f6fa8",
+      "dark": "#7db9e6"
+    },
+    "heat": {
+      "light": "#b0521c",
+      "dark": "#f0965f"
+    },
+    "serve": {
+      "light": "#6f6a2a",
+      "dark": "#c9c27a"
+    }
+  },
+  "lanes": [
+    {
+      "id": "snij",
+      "name": "Snijplank",
+      "icon": "board"
+    },
+    {
+      "id": "oven",
+      "name": "Oven bakplaat",
+      "icon": "oven"
+    },
+    {
+      "id": "kook",
+      "name": "Pan sperziebonen",
+      "icon": "pot"
+    },
+    {
+      "id": "bord",
+      "name": "Bord",
+      "icon": "plate"
+    }
+  ],
+  "ingredients": [
+    {
+      "name": "mild gekruide salami",
+      "amount": "225 g"
+    },
+    {
+      "name": "krieltjes",
+      "amount": "500 g"
+    },
+    {
+      "name": "aubergine",
+      "amount": "1"
+    },
+    {
+      "name": "zoete puntpaprika's",
+      "amount": "2"
+    },
+    {
+      "name": "champignons (geschat)",
+      "amount": "250 g"
+    },
+    {
+      "name": "knoflook",
+      "amount": "2 tenen"
+    },
+    {
+      "name": "sperziebonen",
+      "amount": "1 kleine verp."
+    },
+    {
+      "name": "olijfolie",
+      "amount": "2 el"
+    },
+    {
+      "name": "gedroogde rozemarijn",
+      "amount": "1½ el"
+    },
+    {
+      "name": "romatomaten",
+      "amount": "250 g"
+    },
+    {
+      "name": "verse peterselie",
+      "amount": "30 g"
+    },
+    {
+      "name": "peper",
+      "amount": "naar smaak"
+    }
+  ],
+  "notes": [
+    "Oven: 180 °C, 35 min, halverwege omscheppen. Bakplaat met bakpapier.",
+    "Champignons en sperziebonen staan niet in de bereiding: champignons gaan hier bij het omscheppen erbij, de bonen aan het eind door de schotel.",
+    "Tip: rode ui in ringen erdoor; dan 1 min extra snijden."
+  ],
+  "steps": [
+    {
+      "id": "sperziebonen-afhalen",
+      "lane": "snij",
+      "kind": "prep",
+      "start": 0,
+      "end": 3,
+      "label": "bonen",
+      "title": "Sperziebonen afhalen",
+      "detail": "Kleine verpakking, steeltjes eraf.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "krieltjes-halveren",
+      "lane": "snij",
+      "kind": "prep",
+      "start": 3,
+      "end": 8,
+      "label": "krieltjes",
+      "title": "Krieltjes halveren",
+      "detail": "500 g, niet voorkoken.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "salami-snijden",
+      "lane": "snij",
+      "kind": "prep",
+      "start": 8,
+      "end": 12,
+      "label": "salami",
+      "title": "Salami snijden",
+      "detail": "225 g, vel eraf, in halve plakken.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "knoflook-fijnsnijden",
+      "lane": "snij",
+      "kind": "prep",
+      "start": 12,
+      "end": 13.5,
+      "label": "knofl.",
+      "title": "Knoflook fijnsnijden",
+      "detail": "2 tenen.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "aubergine-in-blokjes",
+      "lane": "snij",
+      "kind": "prep",
+      "start": 13.5,
+      "end": 16,
+      "label": "aubergine",
+      "title": "Aubergine in blokjes",
+      "detail": "Stukjes van 1½ cm.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "puntpaprika-in-ringen",
+      "lane": "snij",
+      "kind": "prep",
+      "start": 16,
+      "end": 18,
+      "label": "paprika",
+      "title": "Puntpaprika in ringen",
+      "detail": "2 stuks, steelaanzet en zaadlijsten eruit.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "oven-voorverwarmen",
+      "lane": "oven",
+      "kind": "preheat",
+      "start": 17,
+      "end": 27,
+      "label": "180 °C",
+      "title": "Oven voorverwarmen",
+      "detail": "180 °C.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "champignons-in-kwarten",
+      "lane": "snij",
+      "kind": "prep",
+      "start": 18,
+      "end": 21,
+      "label": "champ.",
+      "title": "Champignons in kwarten",
+      "detail": "Apart zetten, die gaan er halverwege bij.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "romatomaten-halveren",
+      "lane": "snij",
+      "kind": "prep",
+      "start": 21,
+      "end": 23,
+      "label": "tomaat",
+      "title": "Romatomaten halveren",
+      "detail": "250 g, apart zetten.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "peterselie-fijnsnijden",
+      "lane": "snij",
+      "kind": "prep",
+      "start": 23,
+      "end": 25,
+      "label": "peterselie",
+      "title": "Peterselie fijnsnijden",
+      "detail": "30 g, apart zetten.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "mengen-op-de-bakplaat",
+      "lane": "snij",
+      "kind": "prep",
+      "start": 25,
+      "end": 27,
+      "label": "mengen",
+      "title": "Mengen op de bakplaat",
+      "detail": "Aubergine, puntpaprika, krieltjes, knoflook, salami, 2 el olie, 1½ el rozemarijn en peper mengen; verdelen over bakplaat met bakpapier.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "bakplaat-in-de-oven",
+      "lane": "oven",
+      "kind": "cook",
+      "start": 27,
+      "end": 44.5,
+      "label": "roosteren",
+      "title": "Bakplaat in de oven",
+      "detail": "Midden van de oven, 180 °C.",
+      "after": [
+        "mengen-op-de-bakplaat"
+      ],
+      "duration": "fixed"
+    },
+    {
+      "id": "omscheppen-champignons",
+      "lane": "oven",
+      "kind": "cook",
+      "start": 44.5,
+      "end": 45.5,
+      "label": "",
+      "title": "Omscheppen + champignons",
+      "detail": "Bakplaat eruit, champignons erbij, alles omscheppen, terug.",
+      "after": [
+        "champignons-in-kwarten"
+      ],
+      "duration": "estimate"
+    },
+    {
+      "id": "water-opzetten",
+      "lane": "kook",
+      "kind": "bringToBoil",
+      "start": 44.5,
+      "end": 52.5,
+      "label": "water aan de kook",
+      "title": "Water opzetten",
+      "detail": "Pan met water en zout voor de sperziebonen.",
+      "after": [],
+      "duration": "estimate"
+    },
+    {
+      "id": "verder-roosteren",
+      "lane": "oven",
+      "kind": "cook",
+      "start": 45.5,
+      "end": 62.5,
+      "label": "roosteren",
+      "title": "Verder roosteren",
+      "detail": "Tot de krieltjes gaar en goudbruin zijn.",
+      "after": [],
+      "duration": "fixed"
+    },
+    {
+      "id": "sperziebonen-koken",
+      "lane": "kook",
+      "kind": "boil",
+      "start": 52.5,
+      "end": 62.5,
+      "label": "bonen 10 min",
+      "title": "Sperziebonen koken",
+      "detail": "10 minuten.",
+      "after": [
+        "sperziebonen-afhalen"
+      ],
+      "duration": "fixed"
+    },
+    {
+      "id": "afmaken-en-serveren",
+      "lane": "bord",
+      "kind": "serve",
+      "start": 62.5,
+      "end": 65,
+      "label": "erdoor",
+      "title": "Afmaken en serveren",
+      "detail": "Bonen afgieten. Bakplaat eruit, tomaat, peterselie en sperziebonen erdoor scheppen.",
+      "after": [
+        "verder-roosteren",
+        "sperziebonen-koken",
+        "romatomaten-halveren",
+        "peterselie-fijnsnijden"
+      ],
+      "duration": "estimate"
+    }
+  ]
+}
