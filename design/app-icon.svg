@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F45B50"/>
+      <stop offset="1" stop-color="#D23A36"/>
+    </linearGradient>
+    <linearGradient id="cloth" gradientUnits="userSpaceOnUse" x1="300" y1="0" x2="740" y2="0">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.7" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#EDE7E1"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <g transform="translate(590 1060) scale(1.5) translate(-512 -810)">
+    <!-- Body: a slightly flaring cylinder -->
+    <path d="M392 790 L372 470 L652 470 L632 790 Z" fill="url(#cloth)"/>
+    <!-- Pleats -->
+    <g stroke="#E2DAD2" stroke-width="10" stroke-linecap="round">
+      <line x1="450" y1="520" x2="458" y2="700"/>
+      <line x1="512" y1="520" x2="512" y2="700"/>
+      <line x1="574" y1="520" x2="566" y2="700"/>
+    </g>
+    <!-- Shadow cast by the puff onto the body -->
+    <ellipse cx="512" cy="478" rx="150" ry="26" fill="#E2DAD2"/>
+    <!-- Puff, overhanging the body on both sides -->
+    <g fill="url(#cloth)">
+      <circle cx="388" cy="400" r="96"/>
+      <circle cx="512" cy="340" r="128"/>
+      <circle cx="636" cy="400" r="96"/>
+      <ellipse cx="512" cy="430" rx="214" ry="60"/>
+    </g>
+    <!-- Band -->
+    <rect x="388" y="720" width="248" height="90" rx="14" fill="#F3EEE9"/>
+  </g>
+</svg>
